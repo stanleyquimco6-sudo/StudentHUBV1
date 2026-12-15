@@ -48,19 +48,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
         // Initialize API client first
         await initializeApiClient();
         
-        // FORCE CLEAR TOKEN FOR FRESH START
-        // Remove this after testing is complete
-        console.log('🗑️ Clearing any existing token for fresh start');
-        await clearToken();
+        // Check if we have a valid token
+        const token = await getToken();
+        console.log('🔑 Token check - Token exists:', !!token);
         
-        // For development/testing: Always start logged out
-        // This ensures we see login screen on fresh app load
-        console.log('ℹ️ Starting fresh - showing login screen');
-        dispatch({
-          isLoading: false,
-          isSignedIn: false,
-          user: null,
-        });
+        if (token && (await hasValidToken())) {
+          console.log('✅ Valid token found, restoring session');
+          // Token exists and is valid, user is signed in
+          dispatch({
+            isLoading: false,
+            isSignedIn: true,
+            user: null, // Could fetch user profile here if needed
+          });
+        } else {
+          console.log('❌ No valid token found, showing login screen');
+          dispatch({
+            isLoading: false,
+            isSignedIn: false,
+            user: null,
+          });
+        }
       } catch (error) {
         console.error('❌ Bootstrap error:', error);
         dispatch({
