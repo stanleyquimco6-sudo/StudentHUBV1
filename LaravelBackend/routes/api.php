@@ -23,15 +23,19 @@ use App\Http\Controllers\StudyStatsController;
 */
 
 // Public authentication routes
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::group(['prefix' => 'auth'], function () {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+});
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
     // Authentication routes
-    Route::get('/user', [AuthController::class, 'getUser']);
-    Route::post('/user/update', [AuthController::class, 'updateProfile']);
-    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::group(['prefix' => 'auth'], function () {
+        Route::get('me', [AuthController::class, 'getUser']);
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::post('update', [AuthController::class, 'updateProfile']);
+    });
 
     // Task routes
     Route::apiResource('tasks', TaskController::class);
@@ -49,8 +53,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('study-sessions', StudySessionController::class);
 
     // Study Statistics route
-    Route::get('/study-stats', [StudyStatsController::class, 'index']);
+    Route::get('study-stats', [StudyStatsController::class, 'index']);
 
     // Dashboard route
-    Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::get('dashboard', [DashboardController::class, 'index']);
 });

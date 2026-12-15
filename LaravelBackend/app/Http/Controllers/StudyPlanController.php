@@ -13,14 +13,18 @@ class StudyPlanController extends Controller
      */
     public function index(Request $request)
     {
-        $user = $request->user();
-        $studyPlans = $user->studyPlans()->orderBy('study_date')->get();
+        try {
+            $user = $request->user();
+            $studyPlans = $user->studyPlans()->orderBy('study_date')->get();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Study plans retrieved successfully.',
-            'data' => $studyPlans,
-        ], 200);
+            return response()->json([
+                'data' => $studyPlans,
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to retrieve study plans: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
@@ -40,16 +44,17 @@ class StudyPlanController extends Controller
             $studyPlan = $request->user()->studyPlans()->create($validated);
 
             return response()->json([
-                'success' => true,
-                'message' => 'Study plan created successfully.',
                 'data' => $studyPlan,
             ], 201);
         } catch (ValidationException $e) {
             return response()->json([
-                'success' => false,
                 'message' => 'Validation failed.',
                 'errors' => $e->errors(),
             ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to create study plan: ' . $e->getMessage(),
+            ], 500);
         }
     }
 
@@ -58,18 +63,21 @@ class StudyPlanController extends Controller
      */
     public function show(Request $request, StudyPlan $studyPlan)
     {
-        if ($studyPlan->user_id !== $request->user()->id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Unauthorized.',
-            ], 403);
-        }
+        try {
+            if ($studyPlan->user_id !== $request->user()->id) {
+                return response()->json([
+                    'message' => 'Unauthorized.',
+                ], 403);
+            }
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Study plan retrieved successfully.',
-            'data' => $studyPlan,
-        ], 200);
+            return response()->json([
+                'data' => $studyPlan,
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to retrieve study plan: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
@@ -77,14 +85,13 @@ class StudyPlanController extends Controller
      */
     public function update(Request $request, StudyPlan $studyPlan)
     {
-        if ($studyPlan->user_id !== $request->user()->id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Unauthorized.',
-            ], 403);
-        }
-
         try {
+            if ($studyPlan->user_id !== $request->user()->id) {
+                return response()->json([
+                    'message' => 'Unauthorized.',
+                ], 403);
+            }
+
             $validated = $request->validate([
                 'subject' => 'sometimes|string|max:255',
                 'description' => 'nullable|string',
@@ -96,16 +103,17 @@ class StudyPlanController extends Controller
             $studyPlan->update($validated);
 
             return response()->json([
-                'success' => true,
-                'message' => 'Study plan updated successfully.',
                 'data' => $studyPlan,
             ], 200);
         } catch (ValidationException $e) {
             return response()->json([
-                'success' => false,
                 'message' => 'Validation failed.',
                 'errors' => $e->errors(),
             ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to update study plan: ' . $e->getMessage(),
+            ], 500);
         }
     }
 
@@ -114,18 +122,22 @@ class StudyPlanController extends Controller
      */
     public function destroy(Request $request, StudyPlan $studyPlan)
     {
-        if ($studyPlan->user_id !== $request->user()->id) {
+        try {
+            if ($studyPlan->user_id !== $request->user()->id) {
+                return response()->json([
+                    'message' => 'Unauthorized.',
+                ], 403);
+            }
+
+            $studyPlan->delete();
+
             return response()->json([
-                'success' => false,
-                'message' => 'Unauthorized.',
-            ], 403);
+                'message' => 'Study plan deleted successfully.',
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to delete study plan: ' . $e->getMessage(),
+            ], 500);
         }
-
-        $studyPlan->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Study plan deleted successfully.',
-        ], 200);
     }
 }

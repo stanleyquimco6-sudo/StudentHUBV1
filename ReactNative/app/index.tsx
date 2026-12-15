@@ -13,7 +13,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { DashboardCard } from "../components/DashboardCard";
 import { MaterialIcons } from "@expo/vector-icons";
-import { Colors } from "../constants";
+import { Colors, FontSize, Spacing } from "../constants";
 
 /**
  * Student Dashboard Screen
@@ -484,3 +484,4 @@ export default function DashboardScreen() {
     </View>
   );
 }
+

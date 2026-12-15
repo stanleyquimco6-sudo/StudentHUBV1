@@ -30,19 +30,26 @@ class AuthController extends Controller
             $token = $user->createToken('api_token')->plainTextToken;
 
             return response()->json([
-                'success' => true,
-                'message' => 'User registered successfully.',
                 'data' => [
-                    'user' => $user,
-                    'token' => $token,
+                    'access_token' => $token,
+                    'user' => [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'created_at' => $user->created_at->toIso8601String(),
+                        'updated_at' => $user->updated_at->toIso8601String(),
+                    ],
                 ],
             ], 201);
         } catch (ValidationException $e) {
             return response()->json([
-                'success' => false,
                 'message' => 'Validation failed.',
                 'errors' => $e->errors(),
             ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Registration failed: ' . $e->getMessage(),
+            ], 500);
         }
     }
 
@@ -61,7 +68,6 @@ class AuthController extends Controller
 
             if (!$user || !Hash::check($validated['password'], $user->password)) {
                 return response()->json([
-                    'success' => false,
                     'message' => 'Invalid credentials.',
                 ], 401);
             }
@@ -69,19 +75,26 @@ class AuthController extends Controller
             $token = $user->createToken('api_token')->plainTextToken;
 
             return response()->json([
-                'success' => true,
-                'message' => 'Login successful.',
                 'data' => [
-                    'user' => $user,
-                    'token' => $token,
+                    'access_token' => $token,
+                    'user' => [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'created_at' => $user->created_at->toIso8601String(),
+                        'updated_at' => $user->updated_at->toIso8601String(),
+                    ],
                 ],
             ], 200);
         } catch (ValidationException $e) {
             return response()->json([
-                'success' => false,
                 'message' => 'Validation failed.',
                 'errors' => $e->errors(),
             ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Login failed: ' . $e->getMessage(),
+            ], 500);
         }
     }
 
@@ -91,9 +104,13 @@ class AuthController extends Controller
     public function getUser(Request $request)
     {
         return response()->json([
-            'success' => true,
-            'message' => 'User retrieved successfully.',
-            'data' => $request->user(),
+            'data' => [
+                'id' => $request->user()->id,
+                'name' => $request->user()->name,
+                'email' => $request->user()->email,
+                'created_at' => $request->user()->created_at->toIso8601String(),
+                'updated_at' => $request->user()->updated_at->toIso8601String(),
+            ],
         ], 200);
     }
 
@@ -102,12 +119,17 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        try {
+            $request->user()->currentAccessToken()->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Logout successful.',
-        ], 200);
+            return response()->json([
+                'message' => 'Logout successful.',
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Logout failed: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
@@ -126,16 +148,23 @@ class AuthController extends Controller
             ]);
 
             return response()->json([
-                'success' => true,
-                'message' => 'Profile updated successfully.',
-                'data' => $user,
+                'data' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'created_at' => $user->created_at->toIso8601String(),
+                    'updated_at' => $user->updated_at->toIso8601String(),
+                ],
             ], 200);
         } catch (ValidationException $e) {
             return response()->json([
-                'success' => false,
                 'message' => 'Validation failed.',
                 'errors' => $e->errors(),
             ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Profile update failed: ' . $e->getMessage(),
+            ], 500);
         }
     }
 }
