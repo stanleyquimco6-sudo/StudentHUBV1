@@ -206,9 +206,13 @@ export default function LoginScreen() {
             <Text style={styles.iconText}>SH</Text>
           </View>
           <Text style={styles.title}>Welcome Back</Text>
+<<<<<<< HEAD
           <Text style={styles.description}>
             Sign in to your account to continue your learning journey
           </Text>
+=======
+          <Text style={styles.subtitle}>Sign in with your email and password{'\n'}to access your learning dashboard</Text>
+>>>>>>> a78ba80865affb2793146a9a69039532b2aab000
         </View>
 
         {/* Error Alert */}
@@ -226,7 +230,11 @@ export default function LoginScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
+<<<<<<< HEAD
                 placeholder="Email"
+=======
+                placeholder="student@university.edu"
+>>>>>>> a78ba80865affb2793146a9a69039532b2aab000
                 placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={email}
                 onChangeText={(text) => {
@@ -250,7 +258,11 @@ export default function LoginScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
+<<<<<<< HEAD
                 placeholder="Enter Password"
+=======
+                placeholder="••••••••"
+>>>>>>> a78ba80865affb2793146a9a69039532b2aab000
                 placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={password}
                 onChangeText={(text) => {
