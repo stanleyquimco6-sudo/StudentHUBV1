@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -16,9 +16,7 @@ import { Colors, Spacing, BorderRadius, FontSize } from '../../constants';
 import { Button } from '../../components/Button';
 import { InputField } from '../../components/InputField';
 import { LoadingIndicator } from '../../components/LoadingIndicator';
-import { DebugInfo } from '../../components/DebugInfo';
 import { useAuth } from '../../context/AuthContext';
-import { testBackendConnectivity } from '../../utils/networkTest';
 
 /**
  * Register Screen
@@ -36,31 +34,7 @@ export default function RegisterScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [backendStatus, setBackendStatus] = useState<string | null>(null);
 
-  // Test backend connectivity on screen load
-  useEffect(() => {
-    const checkBackendConnection = async () => {
-      try {
-        console.log('📋 Checking backend connection on register screen load...');
-        const result = await testBackendConnectivity();
-        
-        if (result.reachable) {
-          setBackendStatus('✅ Backend connected');
-          console.log('Backend connection successful:', result);
-        } else {
-          setBackendStatus(`⚠️ Backend unreachable: ${result.error}`);
-          console.log('Backend connection failed:', result);
-        }
-      } catch (error) {
-        console.error('Error checking backend:', error);
-        setBackendStatus('❓ Could not check backend connection');
-      }
-    };
-
-    checkBackendConnection();
-  }, []);
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -87,10 +61,6 @@ export default function RegisterScreen() {
       newErrors.confirmPassword = 'Please confirm your password';
     } else if (password !== confirmPassword) {
       newErrors.confirmPassword = 'Passwords do not match';
-    }
-
-    if (!agreedToTerms) {
-      newErrors.terms = 'You must agree to the Terms and Conditions';
     }
 
     setErrors(newErrors);
@@ -196,41 +166,6 @@ export default function RegisterScreen() {
       marginTop: Spacing.xs,
       fontWeight: '500',
     },
-    termsContainer: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      marginVertical: Spacing.lg,
-      paddingHorizontal: Spacing.sm,
-    },
-    checkbox: {
-      width: 20,
-      height: 20,
-      borderRadius: BorderRadius.sm,
-      borderWidth: 2,
-      borderColor: errors.terms ? Colors.danger : Colors.primary,
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginRight: Spacing.md,
-      marginTop: 2,
-    },
-    checkboxChecked: {
-      backgroundColor: Colors.primary,
-    },
-    termsText: {
-      flex: 1,
-      fontSize: FontSize.sm,
-      color: isDark ? Colors.dark.text : Colors.text,
-      lineHeight: 20,
-    },
-    termsLink: {
-      color: Colors.primary,
-      fontWeight: '600',
-    },
-    termsError: {
-      color: Colors.danger,
-      fontSize: FontSize.sm,
-      marginTop: Spacing.sm,
-    },
     registerButton: {
       marginTop: Spacing.lg,
       marginBottom: Spacing.lg,
@@ -276,37 +211,19 @@ export default function RegisterScreen() {
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        {/* Debug Info */}
-        <DebugInfo />
-
         {/* Header */}
         <View style={styles.headerContainer}>
           <View style={styles.logo}>
             <Text style={styles.logoText}>SH</Text>
           </View>
           <Text style={styles.title}>Create Account</Text>
-          <Text style={styles.subtitle}>Join StudentHub to get started</Text>
+          <Text style={styles.subtitle}>Join StudentHub to organize your{'\n'}academics and track your progress</Text>
         </View>
 
         {/* Error Alert */}
         {errors.submit && (
           <View style={styles.errorAlert}>
             <Text style={styles.errorAlertText}>{errors.submit}</Text>
-          </View>
-        )}
-
-        {/* Backend Status */}
-        {backendStatus && (
-          <View style={[
-            styles.errorAlert,
-            backendStatus.startsWith('✅') ? { backgroundColor: Colors.success + '15', borderLeftColor: Colors.success } : {}
-          ]}>
-            <Text style={[
-              styles.errorAlertText,
-              backendStatus.startsWith('✅') ? { color: Colors.success } : {}
-            ]}>
-              {backendStatus}
-            </Text>
           </View>
         )}
 
@@ -318,7 +235,8 @@ export default function RegisterScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="John Doe"
+                placeholder="Enter your full name"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={name}
                 onChangeText={(text) => {
                   setName(text);
@@ -342,7 +260,8 @@ export default function RegisterScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="your@email.com"
+                placeholder="student@university.edu"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={email}
                 onChangeText={(text) => {
                   setEmail(text);
@@ -367,7 +286,8 @@ export default function RegisterScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="Minimum 8 characters"
+                placeholder="••••••••"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={password}
                 onChangeText={(text) => {
                   setPassword(text);
@@ -398,7 +318,8 @@ export default function RegisterScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="Re-enter your password"
+                placeholder="••••••••"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={confirmPassword}
                 onChangeText={(text) => {
                   setConfirmPassword(text);
@@ -424,32 +345,6 @@ export default function RegisterScreen() {
               <Text style={styles.errorText}>{errors.confirmPassword}</Text>
             )}
           </View>
-
-          {/* Terms and Conditions */}
-          <View style={styles.termsContainer}>
-            <TouchableOpacity
-              style={[
-                styles.checkbox,
-                agreedToTerms && styles.checkboxChecked,
-              ]}
-              onPress={() => {
-                setAgreedToTerms(!agreedToTerms);
-                if (errors.terms) {
-                  setErrors({ ...errors, terms: '' });
-                }
-              }}
-            >
-              {agreedToTerms && (
-                <MaterialIcons name="check" size={12} color={Colors.white} />
-              )}
-            </TouchableOpacity>
-            <Text style={styles.termsText}>
-              I agree to the{' '}
-              <Text style={styles.termsLink}>Terms and Conditions</Text> and{' '}
-              <Text style={styles.termsLink}>Privacy Policy</Text>
-            </Text>
-          </View>
-          {errors.terms && <Text style={styles.termsError}>{errors.terms}</Text>}
 
           {/* Register Button */}
           {isLoading ? (

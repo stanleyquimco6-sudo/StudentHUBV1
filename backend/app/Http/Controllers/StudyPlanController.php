@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\StudyPlan;
+use DateTime;
+use DateInterval;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -37,9 +39,19 @@ class StudyPlanController extends Controller
                 'subject' => 'required|string|max:255',
                 'description' => 'nullable|string',
                 'study_date' => 'required|date',
-                'start_time' => 'nullable|date_format:H:i',
-                'end_time' => 'nullable|date_format:H:i',
+                'duration_minutes' => 'required|numeric|min:1|max:1440',
             ]);
+
+            // Calculate start and end times
+            $now = new DateTime();
+            $startTime = $now->format('H:i');
+            
+            $endTime = $now->add(new DateInterval('PT' . (int)$validated['duration_minutes'] . 'M'));
+            $endTimeStr = $endTime->format('H:i');
+
+            // Add times to validated data
+            $validated['start_time'] = $startTime;
+            $validated['end_time'] = $endTimeStr;
 
             $studyPlan = $request->user()->studyPlans()->create($validated);
 
@@ -96,9 +108,18 @@ class StudyPlanController extends Controller
                 'subject' => 'sometimes|string|max:255',
                 'description' => 'nullable|string',
                 'study_date' => 'sometimes|date',
-                'start_time' => 'nullable|date_format:H:i',
-                'end_time' => 'nullable|date_format:H:i',
+                'duration_minutes' => 'sometimes|numeric|min:1|max:1440',
             ]);
+
+            // If duration is provided, recalculate start and end times
+            if (isset($validated['duration_minutes'])) {
+                $now = new DateTime();
+                $startTime = $now->format('H:i');
+                
+                $endTime = $now->add(new DateInterval('PT' . (int)$validated['duration_minutes'] . 'M'));
+                $validated['start_time'] = $startTime;
+                $validated['end_time'] = $endTime->format('H:i');
+            }
 
             $studyPlan->update($validated);
 

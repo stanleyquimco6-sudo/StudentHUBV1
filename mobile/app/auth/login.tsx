@@ -224,7 +224,7 @@ export default function LoginScreen() {
             <Text style={styles.logoText}>SH</Text>
           </View>
           <Text style={styles.title}>Welcome Back</Text>
-          <Text style={styles.subtitle}>Sign in to continue to StudentHub</Text>
+          <Text style={styles.subtitle}>Sign in with your email and password{'\n'}to access your learning dashboard</Text>
         </View>
 
         {/* Error Alert */}
@@ -242,7 +242,8 @@ export default function LoginScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="your@email.com"
+                placeholder="student@university.edu"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={email}
                 onChangeText={(text) => {
                   setEmail(text);
@@ -271,7 +272,8 @@ export default function LoginScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="Enter your password"
+                placeholder="••••••••"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={password}
                 onChangeText={(text) => {
                   setPassword(text);

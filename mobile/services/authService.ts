@@ -25,6 +25,9 @@ export interface AuthResponse {
       id: number;
       name: string;
       email: string;
+      student_id?: string;
+      course?: string;
+      year_section?: string;
       created_at: string;
       updated_at: string;
     };
@@ -36,6 +39,9 @@ export interface UserResponse {
     id: number;
     name: string;
     email: string;
+    student_id?: string;
+    course?: string;
+    year_section?: string;
     created_at: string;
     updated_at: string;
   };
@@ -45,6 +51,9 @@ export interface User {
   id: number;
   name: string;
   email: string;
+  student_id?: string;
+  course?: string;
+  year_section?: string;
   created_at: string;
   updated_at: string;
 }
@@ -68,6 +77,9 @@ class AuthService {
           id: user.id,
           name: user.name,
           email: user.email,
+          student_id: user.student_id,
+          course: user.course,
+          year_section: user.year_section,
           created_at: user.created_at,
           updated_at: user.updated_at,
         },
@@ -108,6 +120,9 @@ class AuthService {
           id: user.id,
           name: user.name,
           email: user.email,
+          student_id: user.student_id,
+          course: user.course,
+          year_section: user.year_section,
           created_at: user.created_at,
           updated_at: user.updated_at,
         },
@@ -135,6 +150,9 @@ class AuthService {
         id: user.id,
         name: user.name,
         email: user.email,
+        student_id: user.student_id,
+        course: user.course,
+        year_section: user.year_section,
         created_at: user.created_at,
         updated_at: user.updated_at,
       };

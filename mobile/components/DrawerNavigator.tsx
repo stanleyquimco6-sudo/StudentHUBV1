@@ -66,7 +66,6 @@ export const DrawerNavigator: React.FC<DrawerNavigatorProps> = ({
     { label: 'Notes', icon: 'note', route: '/(app)/notes' },
     { label: 'Study Planner', icon: 'schedule', route: '/(app)/grades' },
     { label: 'Profile', icon: 'person', route: '/(app)/profile' },
-    { label: 'About', icon: 'info', route: '/(app)/about' },
   ];
 
   const handleNavigate = (route: string) => {

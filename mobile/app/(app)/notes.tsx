@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import { useCallback, useState } from "react";
 import {
   FlatList,
   Modal,
@@ -10,6 +11,8 @@ import {
   TouchableOpacity,
   useColorScheme,
   View,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import {
   BorderRadius,
@@ -17,54 +20,43 @@ import {
   FontSize,
   Spacing,
 } from "../../constants";
-
-interface Note {
-  id: string;
-  title: string;
-  content: string;
-  createdAt: string;
-}
+import { noteService } from "../../services";
+import { Note } from "../../types";
 
 export default function NotesScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
 
-  const [notes, setNotes] = useState<Note[]>([
-    {
-      id: "1",
-      title: "ITM 110",
-      content:
-        "Assemble/Disassemble Computer",
-      createdAt: "Oct 6, 2026 • 8:30 AM",
-    },
-    {
-      id: "2",
-      title: "SocSci 104",
-      content:
-        "Reporting of the given Topic",
-      createdAt: "Oct 5, 2026 • 2:15 PM",
-    },
-    {
-      id: "3",
-      title: "ITM 112",
-      content:
-        "Examination",
-      createdAt: "Oct 4, 2026 • 11:45 AM",
-    },
-    {
-      id: "4",
-      title: "HUM 102",
-      content:
-        "Reporting Group 3",
-      createdAt: "Oct 3, 2026 • 3:20 PM",
-    },
-  ]);
-
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
   const [modalError, setModalError] = useState("");
+
+  // Load notes from backend
+  const loadNotes = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const fetchedNotes = await noteService.getNotes();
+      setNotes(fetchedNotes);
+      console.log(`✅ Loaded ${fetchedNotes.length} notes from backend`);
+    } catch (error) {
+      console.error("❌ Failed to load notes:", error);
+      Alert.alert("Error", "Failed to load notes. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  // Reload notes when screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      loadNotes();
+    }, [loadNotes])
+  );
 
   const styles = StyleSheet.create({
     container: {
@@ -293,6 +285,23 @@ export default function NotesScreen() {
     return now.toLocaleDateString("en-US", options);
   };
 
+  const formatCreatedAt = (dateString: string): string => {
+    try {
+      const date = new Date(dateString);
+      const options: Intl.DateTimeFormatOptions = {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      };
+      return date.toLocaleDateString("en-US", options);
+    } catch {
+      return dateString;
+    }
+  };
+
   const truncateContent = (content: string, maxLength: number = 100): string => {
     if (content.length <= maxLength) return content;
     return content.substring(0, maxLength) + "...";
@@ -314,7 +323,7 @@ export default function NotesScreen() {
     setShowModal(true);
   };
 
-  const saveNote = () => {
+  const saveNote = async () => {
     setModalError("");
 
     if (!noteTitle.trim()) {
@@ -327,34 +336,64 @@ export default function NotesScreen() {
       return;
     }
 
-    if (editingNoteId) {
-      setNotes(
-        notes.map((note) =>
-          note.id === editingNoteId
-            ? {
-                ...note,
-                title: noteTitle.trim(),
-                content: noteContent.trim(),
-                createdAt: formatDateTime(),
-              }
-            : note
-        )
-      );
-    } else {
-      const newNote: Note = {
-        id: Date.now().toString(),
-        title: noteTitle.trim(),
-        content: noteContent.trim(),
-        createdAt: formatDateTime(),
-      };
-      setNotes([newNote, ...notes]);
-    }
+    try {
+      setIsSaving(true);
 
-    closeModal();
+      if (editingNoteId) {
+        // Update existing note
+        const updatedNote = await noteService.updateNote(editingNoteId, {
+          title: noteTitle.trim(),
+          content: noteContent.trim(),
+        });
+        setNotes(
+          notes.map((note) =>
+            note.id === editingNoteId ? updatedNote : note
+          )
+        );
+        console.log(`✅ Note ${editingNoteId} updated`);
+      } else {
+        // Create new note
+        const newNote = await noteService.createNote({
+          title: noteTitle.trim(),
+          content: noteContent.trim(),
+        });
+        setNotes([newNote, ...notes]);
+        console.log("✅ New note created");
+      }
+
+      closeModal();
+      Alert.alert("Success", editingNoteId ? "Note updated!" : "Note created!");
+    } catch (error) {
+      console.error("❌ Failed to save note:", error);
+      setModalError(
+        error instanceof Error ? error.message : "Failed to save note"
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const deleteNote = (id: string) => {
-    setNotes(notes.filter((note) => note.id !== id));
+  const deleteNote = async (id: number) => {
+    Alert.alert(
+      "Delete Note",
+      "Are you sure you want to delete this note?",
+      [
+        { text: "Cancel", onPress: () => {} },
+        {
+          text: "Delete",
+          onPress: async () => {
+            try {
+              await noteService.deleteNote(id);
+              setNotes(notes.filter((note) => note.id !== id));
+              console.log(`✅ Note ${id} deleted`);
+            } catch (error) {
+              console.error("❌ Failed to delete note:", error);
+              Alert.alert("Error", "Failed to delete note");
+            }
+          },
+        },
+      ]
+    );
   };
 
   const closeModal = () => {
@@ -375,80 +414,93 @@ export default function NotesScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.addButton}
-          onPress={openAddModal}
-        >
-          <MaterialCommunityIcons name="plus" size={24} color="#fff" />
-          <Text style={styles.addButtonText}>New Note</Text>
-        </TouchableOpacity>
+        {isLoading ? (
+          <View style={styles.emptyContainer}>
+            <ActivityIndicator size="large" color={Colors.primary} />
+          </View>
+        ) : (
+          <>
+            <TouchableOpacity
+              style={styles.addButton}
+              onPress={openAddModal}
+              disabled={isSaving}
+            >
+              <MaterialCommunityIcons name="plus" size={24} color="#fff" />
+              <Text style={styles.addButtonText}>New Note</Text>
+            </TouchableOpacity>
 
-        <View style={styles.notesListContainer}>
-          {notes.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <View style={styles.emptyIcon}>
-                <MaterialCommunityIcons
-                  name="file-document-outline"
-                  size={56}
-                  color={
-                    isDark
-                      ? Colors.dark.textSecondary
-                      : Colors.textSecondary
-                  }
-                />
-              </View>
-              <Text style={styles.emptyTitle}>No notes yet</Text>
-              <Text style={styles.emptyText}>
-                Create a note to keep track of your lessons and important
-                information.
-              </Text>
-            </View>
-          ) : (
-            <FlatList
-              data={notes}
-              keyExtractor={(item) => item.id}
-              renderItem={({ item }) => (
-                <View style={styles.noteCard}>
-                  <View style={styles.noteCardHeader}>
-                    <Text style={styles.noteTitle} numberOfLines={2}>
-                      {item.title}
-                    </Text>
-                    <View style={styles.noteActions}>
-                      <TouchableOpacity
-                        style={[styles.actionButton, styles.editButton]}
-                        onPress={() => openEditModal(item)}
-                      >
-                        <MaterialCommunityIcons
-                          name="pencil"
-                          size={20}
-                          color={Colors.primary}
-                        />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.actionButton, styles.deleteButton]}
-                        onPress={() => deleteNote(item.id)}
-                      >
-                        <MaterialCommunityIcons
-                          name="delete-outline"
-                          size={20}
-                          color={Colors.error}
-                        />
-                      </TouchableOpacity>
-                    </View>
+            <View style={styles.notesListContainer}>
+              {notes.length === 0 ? (
+                <View style={styles.emptyContainer}>
+                  <View style={styles.emptyIcon}>
+                    <MaterialCommunityIcons
+                      name="file-document-outline"
+                      size={56}
+                      color={
+                        isDark
+                          ? Colors.dark.textSecondary
+                          : Colors.textSecondary
+                      }
+                    />
                   </View>
-
-                  <Text style={styles.noteContent}>
-                    {truncateContent(item.content)}
+                  <Text style={styles.emptyTitle}>No notes yet</Text>
+                  <Text style={styles.emptyText}>
+                    Create a note to keep track of your lessons and important
+                    information.
                   </Text>
-
-                  <Text style={styles.noteDate}>{item.createdAt}</Text>
                 </View>
+              ) : (
+                <FlatList
+                  data={notes}
+                  keyExtractor={(item) => item.id.toString()}
+                  renderItem={({ item }) => (
+                    <View style={styles.noteCard}>
+                      <View style={styles.noteCardHeader}>
+                        <Text style={styles.noteTitle} numberOfLines={2}>
+                          {item.title}
+                        </Text>
+                        <View style={styles.noteActions}>
+                          <TouchableOpacity
+                            style={[styles.actionButton, styles.editButton]}
+                            onPress={() => openEditModal(item)}
+                            disabled={isSaving}
+                          >
+                            <MaterialCommunityIcons
+                              name="pencil"
+                              size={20}
+                              color={Colors.primary}
+                            />
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={[styles.actionButton, styles.deleteButton]}
+                            onPress={() => deleteNote(item.id)}
+                            disabled={isSaving}
+                          >
+                            <MaterialCommunityIcons
+                              name="delete-outline"
+                              size={20}
+                              color={Colors.error}
+                            />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+
+                      <Text style={styles.noteContent}>
+                        {truncateContent(item.content)}
+                      </Text>
+
+                      <Text style={styles.noteDate}>
+                        {formatCreatedAt(item.created_at)}
+                      </Text>
+                    </View>
+                  )}
+                  contentContainerStyle={styles.flatListContent}
+                  scrollEnabled={true}
+                />
               )}
-              contentContainerStyle={styles.flatListContent}
-              scrollEnabled={true}
-            />
-          )}
-        </View>
+            </View>
+          </>
+        )}
       </View>
 
       <Modal
@@ -498,21 +550,27 @@ export default function NotesScreen() {
               <TouchableOpacity
                 style={[styles.modalButton, styles.modalButtonSecondary]}
                 onPress={closeModal}
+                disabled={isSaving}
               >
                 <Text style={styles.modalButtonSecondaryText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.modalButton, styles.modalButtonPrimary]}
                 onPress={saveNote}
+                disabled={isSaving}
               >
-                <Text
-                  style={[
-                    styles.modalButtonText,
-                    styles.modalButtonPrimaryText,
-                  ]}
-                >
-                  {editingNoteId ? "Update Note" : "Save Note"}
-                </Text>
+                {isSaving ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text
+                    style={[
+                      styles.modalButtonText,
+                      styles.modalButtonPrimaryText,
+                    ]}
+                  >
+                    {editingNoteId ? "Update Note" : "Save Note"}
+                  </Text>
+                )}
               </TouchableOpacity>
             </View>
           </View>

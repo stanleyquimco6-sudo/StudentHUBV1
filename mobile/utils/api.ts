@@ -18,7 +18,7 @@ import * as SecureStore from 'expo-secure-store';
 // For physical device testing: http://192.168.0.170:8000/api
 // For Android emulator (BlueStacks, Android Studio): http://10.0.2.2:8000/api  <-- USE THIS
 // For iOS simulator: http://127.0.0.1:8000/api
-export const API_BASE_URL = 'http://192.168.0.170:8000/api';
+export const API_BASE_URL = 'http://192.168.100.19:8000/api';
 
 // Token storage key
 const TOKEN_KEY = 'studenthub_auth_token';
