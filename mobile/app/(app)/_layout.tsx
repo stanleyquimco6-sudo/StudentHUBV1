@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { View, useColorScheme, TouchableOpacity, Text } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { DrawerNavigator } from '../../components/DrawerNavigator';
 import { Colors } from '../../constants';
@@ -68,8 +68,12 @@ export default function AppLayout() {
             </Text>
           </View>
 
-          <TouchableOpacity style={{ padding: 4 }} activeOpacity={0.7}>
-            <MaterialIcons name="account-circle" size={28} color="#fff" />
+          <TouchableOpacity 
+            style={{ padding: 4 }} 
+            activeOpacity={0.7}
+            onPress={() => router.push('/(app)/profile')}
+          >
+            <MaterialIcons name="person" size={28} color="#fff" />
           </TouchableOpacity>
         </View>
       </View>

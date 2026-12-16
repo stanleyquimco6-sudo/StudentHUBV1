@@ -11,15 +11,13 @@ import {
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, FontSize } from '../../constants';
-import { Card } from '../../components/Card';
 import { LoadingIndicator } from '../../components/LoadingIndicator';
-import { EmptyState } from '../../components/EmptyState';
 import { useAuth } from '../../context/AuthContext';
-import { taskService } from '../../services';
+import { taskService, noteService, gradeService } from '../../services';
 
 /**
- * Dashboard Screen
- * Main hub showing user's statistics and recent activities
+ * Dashboard Screen - Statistics Focused
+ * Main hub showing user's statistics and quick access to key features
  */
 export default function DashboardScreen() {
   const colorScheme = useColorScheme();
@@ -28,30 +26,64 @@ export default function DashboardScreen() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [tasks, setTasks] = useState<any[]>([]);
   const [stats, setStats] = useState({
     totalTasks: 0,
     completedTasks: 0,
     pendingTasks: 0,
+    totalNotes: 0,
+    totalGrades: 0,
+    averageGrade: 0,
   });
 
   // Load dashboard data
   const loadDashboardData = async () => {
     try {
       setIsLoading(true);
-      // Fetch tasks from service
+      
+      // Fetch tasks data
       const tasksData = await taskService.getTasks();
-      setTasks(tasksData);
-
-      // Calculate statistics
       const total = tasksData.length;
       const completed = tasksData.filter((t: any) => t.is_completed).length;
       const pending = total - completed;
+
+      // Fetch notes data
+      let notesCount = 0;
+      try {
+        const notesData = await noteService.getNotes();
+        notesCount = notesData.length;
+      } catch (error) {
+        console.error('Failed to fetch notes:', error);
+      }
+
+      // Fetch grades data
+      let gradesCount = 0;
+      let averageGrade = 0;
+      try {
+        const gradesData = await gradeService.getGrades();
+        gradesCount = gradesData.length;
+        
+        // Calculate average grade
+        if (gradesCount > 0) {
+          const gradeValues = gradesData
+            .filter((g: any) => g.score)
+            .map((g: any) => parseFloat(g.score));
+          if (gradeValues.length > 0) {
+            averageGrade = Math.round(
+              gradeValues.reduce((a: number, b: number) => a + b, 0) / gradeValues.length
+            );
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch grades:', error);
+      }
 
       setStats({
         totalTasks: total,
         completedTasks: completed,
         pendingTasks: pending,
+        totalNotes: notesCount,
+        totalGrades: gradesCount,
+        averageGrade: averageGrade,
       });
     } catch (error) {
       console.error('Failed to load dashboard data:', error);
@@ -76,8 +108,9 @@ export default function DashboardScreen() {
       backgroundColor: isDark ? Colors.dark.background : Colors.background,
     },
     scrollView: {
-      paddingHorizontal: Spacing.screenPaddingHorizontal,
-      paddingTop: Spacing.screenPaddingVertical,
+      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing.lg,
+      paddingBottom: Spacing.xxxl,
     },
     headerSection: {
       marginBottom: Spacing.xxxl,
@@ -103,105 +136,69 @@ export default function DashboardScreen() {
       flexDirection: 'row',
       gap: Spacing.md,
       marginBottom: Spacing.lg,
+      flexWrap: 'wrap',
     },
     statCardWrapper: {
       flex: 1,
+      minWidth: '48%',
     },
-    miniStatCard: {
+    statCard: {
       backgroundColor: isDark ? Colors.dark.surface : Colors.surface,
-      borderRadius: BorderRadius.md,
+      borderRadius: BorderRadius.lg,
       padding: Spacing.md,
       alignItems: 'center',
       borderWidth: 1,
       borderColor: isDark ? Colors.dark.border : Colors.border,
     },
-    miniStatValue: {
-      fontSize: FontSize['2xl'],
+    statIcon: {
+      marginBottom: Spacing.sm,
+    },
+    statNumber: {
+      fontSize: FontSize.h4,
       fontWeight: '700',
       color: Colors.primary,
       marginBottom: Spacing.xs,
     },
-    miniStatLabel: {
-      fontSize: FontSize.sm,
+    statLabel: {
+      fontSize: FontSize.xs,
       color: isDark ? Colors.dark.textSecondary : Colors.textSecondary,
-      fontWeight: '500',
+      fontWeight: '600',
       textAlign: 'center',
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
     },
-    actionButtonsContainer: {
-      flexDirection: 'row',
-      gap: Spacing.md,
+    quickAccessContainer: {
       marginVertical: Spacing.lg,
     },
-    actionButton: {
-      flex: 1,
+    quickAccessGrid: {
       flexDirection: 'row',
+      gap: Spacing.md,
+      justifyContent: 'space-between',
+    },
+    quickAccessCard: {
+      flex: 1,
+      backgroundColor: Colors.primary,
+      borderRadius: BorderRadius.lg,
+      paddingVertical: Spacing.lg,
+      paddingHorizontal: Spacing.md,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: Colors.primary,
-      borderRadius: BorderRadius.md,
-      paddingVertical: Spacing.md,
+      minHeight: 120,
       gap: Spacing.sm,
     },
-    actionButtonSecondary: {
-      backgroundColor: isDark ? Colors.dark.border : Colors.border,
-    },
-    actionButtonText: {
-      color: Colors.white,
-      fontWeight: '600',
-      fontSize: FontSize.sm,
-    },
-    actionButtonTextSecondary: {
-      color: isDark ? Colors.dark.text : Colors.text,
-    },
-    recentTasksContainer: {
-      marginVertical: Spacing.lg,
-      marginBottom: Spacing.xxxl,
-    },
-    taskItem: {
+    quickAccessCardSecondary: {
       backgroundColor: isDark ? Colors.dark.surface : Colors.surface,
-      borderRadius: BorderRadius.md,
-      padding: Spacing.md,
-      marginBottom: Spacing.md,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: Spacing.md,
       borderWidth: 1,
       borderColor: isDark ? Colors.dark.border : Colors.border,
     },
-    taskCheckbox: {
-      width: 24,
-      height: 24,
-      borderRadius: BorderRadius.sm,
-      borderWidth: 2,
-      borderColor: Colors.primary,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    taskCheckboxCompleted: {
-      backgroundColor: Colors.success,
-      borderColor: Colors.success,
-    },
-    taskContent: {
-      flex: 1,
-    },
-    taskTitle: {
-      fontSize: FontSize.base,
-      fontWeight: '600',
-      color: isDark ? Colors.dark.text : Colors.text,
-      marginBottom: Spacing.xs,
-    },
-    taskDescription: {
+    quickAccessText: {
+      color: Colors.white,
+      fontWeight: '700',
       fontSize: FontSize.sm,
-      color: isDark ? Colors.dark.textSecondary : Colors.textSecondary,
+      textAlign: 'center',
     },
-    taskDueDate: {
-      fontSize: FontSize.xs,
-      color: isDark ? Colors.dark.textSecondary : Colors.textSecondary,
-      marginTop: Spacing.xs,
-    },
-    completedTaskText: {
-      textDecorationLine: 'line-through',
-      color: isDark ? Colors.dark.textSecondary : Colors.textSecondary,
+    quickAccessTextSecondary: {
+      color: isDark ? Colors.dark.text : Colors.text,
     },
   });
 
@@ -231,118 +228,99 @@ export default function DashboardScreen() {
         {/* Statistics Section */}
         <Text style={styles.sectionTitle}>Your Statistics</Text>
         <View style={styles.statsGrid}>
+          {/* Tasks Stats */}
           <View style={styles.statCardWrapper}>
-            <View style={styles.miniStatCard}>
-              <Text style={styles.miniStatValue}>{stats.totalTasks}</Text>
-              <Text style={styles.miniStatLabel}>Total Tasks</Text>
+            <View style={styles.statCard}>
+              <MaterialIcons name="task" size={24} color={Colors.primary} style={styles.statIcon} />
+              <Text style={styles.statNumber}>{stats.totalTasks}</Text>
+              <Text style={styles.statLabel}>Total Tasks</Text>
             </View>
           </View>
+
           <View style={styles.statCardWrapper}>
-            <View style={styles.miniStatCard}>
-              <Text style={styles.miniStatValue}>{stats.completedTasks}</Text>
-              <Text style={styles.miniStatLabel}>Completed</Text>
+            <View style={styles.statCard}>
+              <MaterialIcons name="check-circle" size={24} color={Colors.success} style={styles.statIcon} />
+              <Text style={styles.statNumber}>{stats.completedTasks}</Text>
+              <Text style={styles.statLabel}>Completed</Text>
             </View>
           </View>
+
+          {/* Pending Tasks */}
           <View style={styles.statCardWrapper}>
-            <View style={styles.miniStatCard}>
-              <Text style={styles.miniStatValue}>{stats.pendingTasks}</Text>
-              <Text style={styles.miniStatLabel}>Pending</Text>
+            <View style={styles.statCard}>
+              <MaterialIcons name="schedule" size={24} color={Colors.warning} style={styles.statIcon} />
+              <Text style={styles.statNumber}>{stats.pendingTasks}</Text>
+              <Text style={styles.statLabel}>Pending</Text>
+            </View>
+          </View>
+
+          {/* Notes */}
+          <View style={styles.statCardWrapper}>
+            <View style={styles.statCard}>
+              <MaterialIcons name="note" size={24} color="#FF6B6B" style={styles.statIcon} />
+              <Text style={styles.statNumber}>{stats.totalNotes}</Text>
+              <Text style={styles.statLabel}>Notes</Text>
+            </View>
+          </View>
+
+          {/* Grades */}
+          <View style={styles.statCardWrapper}>
+            <View style={styles.statCard}>
+              <MaterialIcons name="grade" size={24} color="#4ECDC4" style={styles.statIcon} />
+              <Text style={styles.statNumber}>{stats.totalGrades}</Text>
+              <Text style={styles.statLabel}>Grades</Text>
+            </View>
+          </View>
+
+          {/* Average Grade */}
+          <View style={styles.statCardWrapper}>
+            <View style={styles.statCard}>
+              <MaterialIcons name="trending-up" size={24} color="#FFD93D" style={styles.statIcon} />
+              <Text style={styles.statNumber}>{stats.averageGrade}%</Text>
+              <Text style={styles.statLabel}>Average</Text>
             </View>
           </View>
         </View>
 
-        {/* Quick Action Buttons */}
-        <View style={styles.actionButtonsContainer}>
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={() => router.push('/tasks')}
-          >
-            <MaterialIcons name="add-task" size={18} color={Colors.white} />
-            <Text style={styles.actionButtonText}>New Task</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionButton, styles.actionButtonSecondary]}
-            onPress={() => router.push('/notes')}
-          >
-            <MaterialIcons
-              name="note-add"
-              size={18}
-              color={isDark ? Colors.dark.text : Colors.text}
-            />
-            <Text
-              style={[styles.actionButtonText, styles.actionButtonTextSecondary]}
+        {/* Quick Access Section */}
+        <Text style={styles.sectionTitle}>Quick Access</Text>
+        <View style={styles.quickAccessContainer}>
+          <View style={styles.quickAccessGrid}>
+            <TouchableOpacity
+              style={styles.quickAccessCard}
+              onPress={() => router.push('/tasks')}
             >
-              New Note
-            </Text>
-          </TouchableOpacity>
-        </View>
+              <MaterialIcons name="add-task" size={32} color={Colors.white} />
+              <Text style={styles.quickAccessText}>New Task</Text>
+            </TouchableOpacity>
 
-        {/* Recent Tasks Section */}
-        <Text style={styles.sectionTitle}>Recent Tasks</Text>
-        {tasks.length > 0 ? (
-          <View style={styles.recentTasksContainer}>
-            {tasks.slice(0, 5).map((task: any) => (
-              <TouchableOpacity
-                key={task.id}
-                style={styles.taskItem}
-                onPress={() => router.push(`/tasks`)}
-              >
-                <View
-                  style={[
-                    styles.taskCheckbox,
-                    task.is_completed && styles.taskCheckboxCompleted,
-                  ]}
-                >
-                  {task.is_completed && (
-                    <MaterialIcons name="check" size={14} color={Colors.white} />
-                  )}
-                </View>
-                <View style={styles.taskContent}>
-                  <Text
-                    style={[
-                      styles.taskTitle,
-                      task.is_completed && styles.completedTaskText,
-                    ]}
-                  >
-                    {task.title || 'Untitled Task'}
-                  </Text>
-                  {task.description && (
-                    <Text
-                      style={[
-                        styles.taskDescription,
-                        task.is_completed && styles.completedTaskText,
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {task.description}
-                    </Text>
-                  )}
-                  {task.due_date && (
-                    <Text style={styles.taskDueDate}>
-                      Due: {new Date(task.due_date).toLocaleDateString()}
-                    </Text>
-                  )}
-                </View>
-                <MaterialIcons
-                  name="chevron-right"
-                  size={20}
-                  color={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
-                />
-              </TouchableOpacity>
-            ))}
+            <TouchableOpacity
+              style={[styles.quickAccessCard, styles.quickAccessCardSecondary]}
+              onPress={() => router.push('/(app)/grades')}
+            >
+              <MaterialIcons name="school" size={32} color={isDark ? Colors.dark.text : Colors.text} />
+              <Text style={[styles.quickAccessText, styles.quickAccessTextSecondary]}>Study Plan</Text>
+            </TouchableOpacity>
           </View>
-        ) : (
-          <Card style={{ marginTop: Spacing.md }}>
-            <EmptyState
-              icon="task"
-              iconColor={Colors.primary}
-              title="No tasks yet"
-              description="Create your first task to get started"
-              actionLabel="Create Task"
-              onAction={() => router.push('/tasks')}
-            />
-          </Card>
-        )}
+
+          <View style={[styles.quickAccessGrid, { marginTop: Spacing.md }]}>
+            <TouchableOpacity
+              style={[styles.quickAccessCard, styles.quickAccessCardSecondary]}
+              onPress={() => router.push('/notes')}
+            >
+              <MaterialIcons name="note-add" size={32} color={isDark ? Colors.dark.text : Colors.text} />
+              <Text style={[styles.quickAccessText, styles.quickAccessTextSecondary]}>New Note</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.quickAccessCard}
+              onPress={() => router.push('/(app)/add-grade')}
+            >
+              <MaterialIcons name="grade" size={32} color={Colors.white} />
+              <Text style={styles.quickAccessText}>New Grade</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </ScrollView>
     </View>
   );

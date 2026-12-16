@@ -1,13 +1,3 @@
-/**
- * API Configuration and HTTP Client Setup
- * Centralized API configuration with Axios
- * 
- * IMPORTANT: Before running the app on a physical device:
- * 1. Find your computer's local IPv4 address (run: ipconfig)
- * 2. Replace API_BASE_URL with your actual backend URL
- * Example: http://192.168.1.100:8000/api
- */
-
 import axios, { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 

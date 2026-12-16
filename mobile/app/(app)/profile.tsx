@@ -1,5 +1,5 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -8,33 +8,120 @@ import {
   TouchableOpacity,
   useColorScheme,
   View,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { Colors, FontSize, Spacing } from "../../constants";
+import { useAuth } from "../../context/AuthContext";
+import { authService, getApiClient } from "../../services";
 
 interface StudentProfile {
   fullName: string;
-  studentId: string;
-  course: string;
-  yearSection: string;
   email: string;
+  studentId?: string;
+  course?: string;
+  yearSection?: string;
 }
 
 export default function ProfileScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
+  const { user } = useAuth();
 
-  // Student profile state with initial values
+  // Student profile state - initialized from auth context
   const [profile, setProfile] = useState<StudentProfile>({
-    fullName: "Mark Anthony Salvador",
-    studentId: "2024-001234",
-    course: "Bachelor of Science in Information Technology",
-    yearSection: "4-I",
-    email: "markanthonysalvador@gmail.com",
+    fullName: user?.name || 'Loading...',
+    email: user?.email || 'Loading...',
+    studentId: '',
+    course: '',
+    yearSection: '',
   });
 
   // Temporary state for editing - stores changes before saving
   const [editedProfile, setEditedProfile] = useState<StudentProfile>(profile);
   const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Load user profile data on component mount
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        console.log('📋 Loading profile for user:', user?.email);
+        
+        if (user?.id) {
+          console.log('✅ User exists in auth context:', user.name, user.email);
+          
+          // Set profile from auth context
+          setProfile({
+            fullName: user.name || '',
+            email: user.email || '',
+            studentId: user.student_id || '',
+            course: user.course || '',
+            yearSection: user.year_section || '',
+          });
+          
+          // Try to fetch fresh data from server
+          try {
+            const currentUser = await authService.getCurrentUser();
+            console.log('✅ Profile loaded from server:', currentUser);
+            
+            const freshProfile = {
+              fullName: currentUser.name || '',
+              email: currentUser.email || '',
+              studentId: currentUser.student_id || '',
+              course: currentUser.course || '',
+              yearSection: currentUser.year_section || '',
+            };
+            
+            setProfile(freshProfile);
+          } catch (fetchError) {
+            console.warn('⚠️ Could not fetch fresh profile data:', fetchError);
+            // Profile is already set, so it's ok
+          }
+        } else {
+          console.warn('⚠️ No user in auth context');
+        }
+      } catch (error) {
+        console.error('❌ Failed to load profile:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadProfile();
+  }, [user]);
+
+  // Refresh profile every time screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      const refreshProfile = async () => {
+        try {
+          console.log('🔄 Refreshing profile on focus');
+          
+          if (user?.id) {
+            const currentUser = await authService.getCurrentUser();
+            console.log('✅ Profile refreshed from server:', currentUser);
+            
+            const freshProfile = {
+              fullName: currentUser.name || '',
+              email: currentUser.email || '',
+              studentId: currentUser.student_id || '',
+              course: currentUser.course || '',
+              yearSection: currentUser.year_section || '',
+            };
+            
+            setProfile(freshProfile);
+          }
+        } catch (error) {
+          console.error('❌ Failed to refresh profile:', error);
+        }
+      };
+
+      refreshProfile();
+    }, [user])
+  );
 
   const styles = StyleSheet.create({
     container: {
@@ -210,14 +297,52 @@ export default function ProfileScreen() {
 
   // Handle editing mode activation - prepare edited profile with current values
   const handleEditPress = () => {
+    console.log('✏️ Entering edit mode');
+    console.log('📋 Current profile:', profile);
+    console.log('📋 Current profile fullName:', profile.fullName);
     setEditedProfile(profile);
     setIsEditing(true);
   };
 
-  // Handle save - update displayed profile and exit editing mode
-  const handleSave = () => {
-    setProfile(editedProfile);
-    setIsEditing(false);
+  // Handle save - update profile on backend and exit editing mode
+  const handleSave = async () => {
+    try {
+      setIsSaving(true);
+      console.log('💾 Saving profile changes:', editedProfile);
+
+      // Send all profile fields to backend
+      const client = await getApiClient();
+      const response = await client.post('/auth/update', {
+        name: editedProfile.fullName,
+        student_id: editedProfile.studentId,
+        course: editedProfile.course,
+        year_section: editedProfile.yearSection,
+      });
+
+      console.log('✅ Profile saved successfully:', response.data);
+      
+      // Update profile with the response from server
+      const updatedUser = response.data.data;
+      const newProfile = {
+        fullName: updatedUser.name || '',
+        email: updatedUser.email || '',
+        studentId: updatedUser.student_id || '',
+        course: updatedUser.course || '',
+        yearSection: updatedUser.year_section || '',
+      };
+      
+      console.log('🔄 New profile object:', newProfile);
+      setProfile(newProfile);
+      setEditedProfile(newProfile); // Keep editedProfile in sync
+
+      setIsEditing(false);
+      Alert.alert('Success', 'Profile updated successfully');
+    } catch (error) {
+      console.error('❌ Failed to save profile:', error);
+      Alert.alert('Error', 'Failed to save profile. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // Handle cancel - discard changes and exit editing mode
@@ -226,6 +351,16 @@ export default function ProfileScreen() {
     setIsEditing(false);
   };
 
+  if (isLoading) {
+    return (
+      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
+
+  console.log('🎨 RENDERING profile screen with profile.fullName:', profile.fullName);
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Profile Header Card */}
@@ -233,19 +368,25 @@ export default function ProfileScreen() {
         <View style={styles.profileIcon}>
           <MaterialIcons name="person" size={50} color="#fff" />
         </View>
-        <Text style={styles.profileName}>{profile.fullName}</Text>
-        <Text style={styles.profileStudentId}>{profile.studentId}</Text>
+        <Text style={styles.profileName}>{profile.fullName || "User"}</Text>
+        <Text style={styles.profileStudentId}>
+          {profile.studentId || "No student ID"}
+        </Text>
       </View>
 
       {/* Quick Info Grid */}
       <View style={styles.infoGrid}>
         <View style={styles.infoBadge}>
           <Text style={styles.infoBadgeLabel}>Year</Text>
-          <Text style={styles.infoBadgeValue}>{profile.yearSection.split("-")[0]}</Text>
+          <Text style={styles.infoBadgeValue}>
+            {profile.yearSection ? (profile.yearSection.includes('-') ? profile.yearSection.split('-')[0] : profile.yearSection.charAt(0)) : "N/A"}
+          </Text>
         </View>
         <View style={styles.infoBadge}>
           <Text style={styles.infoBadgeLabel}>Section</Text>
-          <Text style={styles.infoBadgeValue}>{profile.yearSection.split("-")[1]}</Text>
+          <Text style={styles.infoBadgeValue}>
+            {profile.yearSection ? (profile.yearSection.includes('-') ? profile.yearSection.split('-')[1] : profile.yearSection.substring(1)) : "N/A"}
+          </Text>
         </View>
       </View>
 
@@ -257,9 +398,10 @@ export default function ProfileScreen() {
             <TextInput
               style={styles.input}
               value={editedProfile.fullName}
-              onChangeText={(text) =>
-                setEditedProfile({ ...editedProfile, fullName: text })
-              }
+              onChangeText={(text) => {
+                console.log('✏️ Full Name changed to:', text);
+                setEditedProfile({ ...editedProfile, fullName: text });
+              }}
               placeholder="Enter your full name"
               placeholderTextColor={isDark ? "#666" : "#999"}
             />
@@ -273,6 +415,7 @@ export default function ProfileScreen() {
               }
               placeholder="Enter your student ID"
               placeholderTextColor={isDark ? "#666" : "#999"}
+              editable={!isSaving}
             />
 
             <Text style={styles.label}>Course</Text>
@@ -284,6 +427,7 @@ export default function ProfileScreen() {
               }
               placeholder="Enter your course"
               placeholderTextColor={isDark ? "#666" : "#999"}
+              editable={!isSaving}
             />
 
             <Text style={styles.label}>Year/Section</Text>
@@ -295,6 +439,7 @@ export default function ProfileScreen() {
               }
               placeholder="e.g., 3-A"
               placeholderTextColor={isDark ? "#666" : "#999"}
+              editable={!isSaving}
             />
 
             <Text style={styles.label}>Email</Text>
@@ -314,12 +459,18 @@ export default function ProfileScreen() {
             <TouchableOpacity
               style={[styles.button, styles.saveButton]}
               onPress={handleSave}
+              disabled={isSaving}
             >
-              <Text style={styles.buttonText}>Save Changes</Text>
+              {isSaving ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={styles.buttonText}>Save Changes</Text>
+              )}
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.button, styles.cancelButton]}
               onPress={handleCancel}
+              disabled={isSaving}
             >
               <Text style={[styles.buttonText, styles.cancelButtonText]}>
                 Cancel
@@ -332,12 +483,16 @@ export default function ProfileScreen() {
         <>
           <View style={styles.viewField}>
             <Text style={styles.viewFieldLabel}>Course</Text>
-            <Text style={styles.viewFieldValue}>{profile.course}</Text>
+            <Text style={styles.viewFieldValue}>
+              {profile.course || "Not specified"}
+            </Text>
           </View>
 
           <View style={styles.viewField}>
             <Text style={styles.viewFieldLabel}>Student ID</Text>
-            <Text style={styles.viewFieldValue}>{profile.studentId}</Text>
+            <Text style={styles.viewFieldValue}>
+              {profile.studentId || "Not specified"}
+            </Text>
           </View>
 
           <View style={styles.viewField}>

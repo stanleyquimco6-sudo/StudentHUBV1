@@ -19,8 +19,8 @@ import { LoadingIndicator } from '../../components/LoadingIndicator';
 import { useAuth } from '../../context/AuthContext';
 
 /**
- * Login Screen
- * Allows users to sign in with email and password
+ * Login Screen - Professional Design
+ * Clean, modern login interface for user authentication
  */
 export default function LoginScreen() {
   const colorScheme = useColorScheme();
@@ -59,7 +59,6 @@ export default function LoginScreen() {
     try {
       setErrors({});
       await login(email, password);
-      // Navigation is handled by the auth flow in the root layout
       router.replace('/' as any);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Login failed';
@@ -75,51 +74,43 @@ export default function LoginScreen() {
     },
     scrollContent: {
       flexGrow: 1,
-      justifyContent: 'center',
-      paddingHorizontal: Spacing.screenPaddingHorizontal,
-      paddingVertical: Spacing.screenPaddingVertical,
+      justifyContent: 'space-between',
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.xxxl,
     },
-    headerContainer: {
-      alignItems: 'center',
+    headerSection: {
       marginBottom: Spacing.xxxl,
     },
-    logo: {
-      width: 80,
-      height: 80,
+    icon: {
+      width: 56,
+      height: 56,
       backgroundColor: Colors.primary,
       borderRadius: BorderRadius.lg,
       justifyContent: 'center',
       alignItems: 'center',
-      marginBottom: Spacing.lg,
-      shadowColor: Colors.primary,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 6,
+      marginBottom: Spacing.xl,
     },
-    logoText: {
-      fontSize: FontSize['2xl'],
+    iconText: {
+      fontSize: FontSize.h4,
       fontWeight: '700',
       color: Colors.white,
     },
     title: {
-      fontSize: FontSize['2xl'],
+      fontSize: FontSize.h2,
       fontWeight: '700',
       color: isDark ? Colors.dark.text : Colors.text,
       marginBottom: Spacing.sm,
-      textAlign: 'center',
     },
-    subtitle: {
+    description: {
       fontSize: FontSize.base,
       color: isDark ? Colors.dark.textSecondary : Colors.textSecondary,
-      textAlign: 'center',
-      lineHeight: 20,
+      lineHeight: 24,
     },
-    formContainer: {
+    formSection: {
       marginBottom: Spacing.xxxl,
     },
     inputGroup: {
-      marginBottom: Spacing.lg,
+      marginBottom: Spacing.xl,
     },
     label: {
       fontSize: FontSize.sm,
@@ -135,10 +126,10 @@ export default function LoginScreen() {
     input: {
       paddingRight: Spacing.xl + 12,
     },
-    passwordToggle: {
+    iconContainer: {
       position: 'absolute',
       right: Spacing.md,
-      top: Spacing.sm,
+      top: 0,
       paddingHorizontal: Spacing.sm,
       justifyContent: 'center',
       alignItems: 'center',
@@ -150,9 +141,9 @@ export default function LoginScreen() {
       marginTop: Spacing.xs,
       fontWeight: '500',
     },
-    loginButton: {
+    button: {
+      height: 50,
       marginBottom: Spacing.lg,
-      height: 48,
     },
     divider: {
       flexDirection: 'row',
@@ -169,29 +160,20 @@ export default function LoginScreen() {
       color: isDark ? Colors.dark.textSecondary : Colors.textSecondary,
       fontSize: FontSize.sm,
     },
-    linkContainer: {
-      flexDirection: 'row',
-      justifyContent: 'center',
+    footerSection: {
       alignItems: 'center',
-      marginTop: Spacing.lg,
     },
-    linkText: {
+    footerText: {
       color: isDark ? Colors.dark.textSecondary : Colors.textSecondary,
       fontSize: FontSize.base,
     },
-    linkHighlight: {
+    footerLink: {
+      marginTop: Spacing.sm,
+    },
+    footerLinkText: {
       color: Colors.primary,
       fontWeight: '600',
-      marginLeft: Spacing.xs,
-    },
-    forgotPasswordLink: {
-      alignItems: 'flex-end',
-      marginBottom: Spacing.lg,
-    },
-    forgotPasswordText: {
-      color: Colors.primary,
-      fontSize: FontSize.sm,
-      fontWeight: '600',
+      fontSize: FontSize.base,
     },
     errorAlert: {
       backgroundColor: Colors.danger + '15',
@@ -219,12 +201,14 @@ export default function LoginScreen() {
         bounces={false}
       >
         {/* Header */}
-        <View style={styles.headerContainer}>
-          <View style={styles.logo}>
-            <Text style={styles.logoText}>SH</Text>
+        <View style={styles.headerSection}>
+          <View style={styles.icon}>
+            <Text style={styles.iconText}>SH</Text>
           </View>
           <Text style={styles.title}>Welcome Back</Text>
-          <Text style={styles.subtitle}>Sign in to continue to StudentHub</Text>
+          <Text style={styles.description}>
+            Sign in to your account to continue your learning journey
+          </Text>
         </View>
 
         {/* Error Alert */}
@@ -235,31 +219,26 @@ export default function LoginScreen() {
         )}
 
         {/* Form */}
-        <View style={styles.formContainer}>
+        <View style={styles.formSection}>
           {/* Email Input */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Email Address</Text>
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="your@email.com"
+                placeholder="Email"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={email}
                 onChangeText={(text) => {
                   setEmail(text);
-                  if (errors.email) {
-                    setErrors({ ...errors, email: '' });
-                  }
+                  if (errors.email) setErrors({ ...errors, email: '' });
                 }}
                 editable={!isLoading}
                 keyboardType="email-address"
                 autoCapitalize="none"
               />
-              <View style={styles.passwordToggle}>
-                <MaterialIcons
-                  name="email"
-                  size={18}
-                  color={Colors.primary}
-                />
+              <View style={styles.iconContainer}>
+                <MaterialIcons name="email" size={18} color={Colors.primary} />
               </View>
             </View>
             {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
@@ -271,19 +250,18 @@ export default function LoginScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="Enter your password"
+                placeholder="Enter Password"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={password}
                 onChangeText={(text) => {
                   setPassword(text);
-                  if (errors.password) {
-                    setErrors({ ...errors, password: '' });
-                  }
+                  if (errors.password) setErrors({ ...errors, password: '' });
                 }}
                 editable={!isLoading}
                 secureTextEntry={!showPassword}
               />
               <TouchableOpacity
-                style={styles.passwordToggle}
+                style={styles.iconContainer}
                 onPress={() => setShowPassword(!showPassword)}
               >
                 <MaterialIcons
@@ -296,19 +274,12 @@ export default function LoginScreen() {
             {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
           </View>
 
-          {/* Forgot Password Link */}
-          <View style={styles.forgotPasswordLink}>
-            <TouchableOpacity>
-              <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Login Button */}
+          {/* Sign In Button */}
           {isLoading ? (
             <LoadingIndicator size="large" color={Colors.primary} />
           ) : (
             <Button
-              style={styles.loginButton}
+              style={styles.button}
               onPress={handleLogin}
               title="Sign In"
               variant="primary"
@@ -317,11 +288,14 @@ export default function LoginScreen() {
           )}
         </View>
 
-        {/* Sign Up Link */}
-        <View style={styles.linkContainer}>
-          <Text style={styles.linkText}>Don&apos;t have an account?</Text>
-          <TouchableOpacity onPress={() => router.push('/auth/register')}>
-            <Text style={styles.linkHighlight}>Create one</Text>
+        {/* Footer */}
+        <View style={styles.footerSection}>
+          <Text style={styles.footerText}>Don't have an account?</Text>
+          <TouchableOpacity
+            style={styles.footerLink}
+            onPress={() => router.push('/auth/register')}
+          >
+            <Text style={styles.footerLinkText}>Create a new account</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

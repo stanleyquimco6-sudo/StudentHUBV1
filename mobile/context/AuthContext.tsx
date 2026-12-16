@@ -54,12 +54,25 @@ export function AuthProvider({ children }: AuthProviderProps) {
         
         if (token && (await hasValidToken())) {
           console.log('✅ Valid token found, restoring session');
-          // Token exists and is valid, user is signed in
-          dispatch({
-            isLoading: false,
-            isSignedIn: true,
-            user: null, // Could fetch user profile here if needed
-          });
+          
+          // Fetch user profile to restore user data
+          try {
+            const user = await authService.getCurrentUser();
+            console.log('👤 User data restored:', user.name, user.email);
+            
+            dispatch({
+              isLoading: false,
+              isSignedIn: true,
+              user: user,
+            });
+          } catch (profileError) {
+            console.error('⚠️ Could not fetch user profile, signing in without user data:', profileError);
+            dispatch({
+              isLoading: false,
+              isSignedIn: true,
+              user: null,
+            });
+          }
         } else {
           console.log('❌ No valid token found, showing login screen');
           dispatch({

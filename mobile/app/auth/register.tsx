@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -16,13 +16,11 @@ import { Colors, Spacing, BorderRadius, FontSize } from '../../constants';
 import { Button } from '../../components/Button';
 import { InputField } from '../../components/InputField';
 import { LoadingIndicator } from '../../components/LoadingIndicator';
-import { DebugInfo } from '../../components/DebugInfo';
 import { useAuth } from '../../context/AuthContext';
-import { testBackendConnectivity } from '../../utils/networkTest';
 
 /**
- * Register Screen
- * Allows new users to create an account
+ * Register Screen - Professional Design
+ * Clean, modern registration interface for new users
  */
 export default function RegisterScreen() {
   const colorScheme = useColorScheme();
@@ -36,31 +34,6 @@ export default function RegisterScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [backendStatus, setBackendStatus] = useState<string | null>(null);
-
-  // Test backend connectivity on screen load
-  useEffect(() => {
-    const checkBackendConnection = async () => {
-      try {
-        console.log('📋 Checking backend connection on register screen load...');
-        const result = await testBackendConnectivity();
-        
-        if (result.reachable) {
-          setBackendStatus('✅ Backend connected');
-          console.log('Backend connection successful:', result);
-        } else {
-          setBackendStatus(`⚠️ Backend unreachable: ${result.error}`);
-          console.log('Backend connection failed:', result);
-        }
-      } catch (error) {
-        console.error('Error checking backend:', error);
-        setBackendStatus('❓ Could not check backend connection');
-      }
-    };
-
-    checkBackendConnection();
-  }, []);
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -89,10 +62,6 @@ export default function RegisterScreen() {
       newErrors.confirmPassword = 'Passwords do not match';
     }
 
-    if (!agreedToTerms) {
-      newErrors.terms = 'You must agree to the Terms and Conditions';
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -105,7 +74,6 @@ export default function RegisterScreen() {
     try {
       setErrors({});
       await register(name, email, password, confirmPassword);
-      // Navigation is handled by the auth flow
       router.replace('/' as any);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Registration failed';
@@ -119,53 +87,45 @@ export default function RegisterScreen() {
       flex: 1,
       backgroundColor: isDark ? Colors.dark.background : Colors.background,
     },
-    scrollView: {
+    scrollContent: {
       flexGrow: 1,
-      justifyContent: 'center',
-      paddingHorizontal: Spacing.screenPaddingHorizontal,
-      paddingVertical: Spacing.screenPaddingVertical,
+      justifyContent: 'space-between',
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.xxxl,
     },
-    headerContainer: {
-      alignItems: 'center',
-      marginBottom: Spacing.xxl,
+    headerSection: {
+      marginBottom: Spacing.xxxl,
     },
-    logo: {
-      width: 80,
-      height: 80,
+    icon: {
+      width: 56,
+      height: 56,
       backgroundColor: Colors.primary,
       borderRadius: BorderRadius.lg,
       justifyContent: 'center',
       alignItems: 'center',
-      marginBottom: Spacing.lg,
-      shadowColor: Colors.primary,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 6,
+      marginBottom: Spacing.xl,
     },
-    logoText: {
-      fontSize: FontSize['2xl'],
+    iconText: {
+      fontSize: FontSize.h4,
       fontWeight: '700',
       color: Colors.white,
     },
     title: {
-      fontSize: FontSize['2xl'],
+      fontSize: FontSize.h2,
       fontWeight: '700',
       color: isDark ? Colors.dark.text : Colors.text,
       marginBottom: Spacing.sm,
-      textAlign: 'center',
     },
-    subtitle: {
+    description: {
       fontSize: FontSize.base,
       color: isDark ? Colors.dark.textSecondary : Colors.textSecondary,
-      textAlign: 'center',
-      lineHeight: 20,
+      lineHeight: 24,
     },
-    formContainer: {
-      marginBottom: Spacing.xxl,
+    formSection: {
+      marginBottom: Spacing.xl,
     },
     inputGroup: {
-      marginBottom: Spacing.lg,
+      marginBottom: Spacing.xl,
     },
     label: {
       fontSize: FontSize.sm,
@@ -184,7 +144,7 @@ export default function RegisterScreen() {
     iconContainer: {
       position: 'absolute',
       right: Spacing.md,
-      top: Spacing.sm,
+      top: 0,
       paddingHorizontal: Spacing.sm,
       justifyContent: 'center',
       alignItems: 'center',
@@ -196,60 +156,24 @@ export default function RegisterScreen() {
       marginTop: Spacing.xs,
       fontWeight: '500',
     },
-    termsContainer: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      marginVertical: Spacing.lg,
-      paddingHorizontal: Spacing.sm,
-    },
-    checkbox: {
-      width: 20,
-      height: 20,
-      borderRadius: BorderRadius.sm,
-      borderWidth: 2,
-      borderColor: errors.terms ? Colors.danger : Colors.primary,
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginRight: Spacing.md,
-      marginTop: 2,
-    },
-    checkboxChecked: {
-      backgroundColor: Colors.primary,
-    },
-    termsText: {
-      flex: 1,
-      fontSize: FontSize.sm,
-      color: isDark ? Colors.dark.text : Colors.text,
-      lineHeight: 20,
-    },
-    termsLink: {
-      color: Colors.primary,
-      fontWeight: '600',
-    },
-    termsError: {
-      color: Colors.danger,
-      fontSize: FontSize.sm,
-      marginTop: Spacing.sm,
-    },
-    registerButton: {
-      marginTop: Spacing.lg,
+    button: {
+      height: 50,
       marginBottom: Spacing.lg,
-      height: 48,
     },
-    linkContainer: {
-      flexDirection: 'row',
-      justifyContent: 'center',
+    footerSection: {
       alignItems: 'center',
-      marginTop: Spacing.lg,
     },
-    linkText: {
+    footerText: {
       color: isDark ? Colors.dark.textSecondary : Colors.textSecondary,
       fontSize: FontSize.base,
     },
-    linkHighlight: {
+    footerLink: {
+      marginTop: Spacing.sm,
+    },
+    footerLinkText: {
       color: Colors.primary,
       fontWeight: '600',
-      marginLeft: Spacing.xs,
+      fontSize: FontSize.base,
     },
     errorAlert: {
       backgroundColor: Colors.danger + '15',
@@ -272,20 +196,19 @@ export default function RegisterScreen() {
       style={styles.container}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        {/* Debug Info */}
-        <DebugInfo />
-
         {/* Header */}
-        <View style={styles.headerContainer}>
-          <View style={styles.logo}>
-            <Text style={styles.logoText}>SH</Text>
+        <View style={styles.headerSection}>
+          <View style={styles.icon}>
+            <Text style={styles.iconText}>SH</Text>
           </View>
           <Text style={styles.title}>Create Account</Text>
-          <Text style={styles.subtitle}>Join StudentHub to get started</Text>
+          <Text style={styles.description}>
+            Get started on your learning path with a new account
+          </Text>
         </View>
 
         {/* Error Alert */}
@@ -295,36 +218,20 @@ export default function RegisterScreen() {
           </View>
         )}
 
-        {/* Backend Status */}
-        {backendStatus && (
-          <View style={[
-            styles.errorAlert,
-            backendStatus.startsWith('✅') ? { backgroundColor: Colors.success + '15', borderLeftColor: Colors.success } : {}
-          ]}>
-            <Text style={[
-              styles.errorAlertText,
-              backendStatus.startsWith('✅') ? { color: Colors.success } : {}
-            ]}>
-              {backendStatus}
-            </Text>
-          </View>
-        )}
-
         {/* Form */}
-        <View style={styles.formContainer}>
+        <View style={styles.formSection}>
           {/* Full Name Input */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Full Name</Text>
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="John Doe"
+                placeholder="Full Name"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={name}
                 onChangeText={(text) => {
                   setName(text);
-                  if (errors.name) {
-                    setErrors({ ...errors, name: '' });
-                  }
+                  if (errors.name) setErrors({ ...errors, name: '' });
                 }}
                 editable={!isLoading}
                 autoCapitalize="words"
@@ -342,13 +249,12 @@ export default function RegisterScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="your@email.com"
+                placeholder="Email"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={email}
                 onChangeText={(text) => {
                   setEmail(text);
-                  if (errors.email) {
-                    setErrors({ ...errors, email: '' });
-                  }
+                  if (errors.email) setErrors({ ...errors, email: '' });
                 }}
                 editable={!isLoading}
                 keyboardType="email-address"
@@ -367,13 +273,12 @@ export default function RegisterScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="Minimum 8 characters"
+                placeholder="Enter Password"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={password}
                 onChangeText={(text) => {
                   setPassword(text);
-                  if (errors.password) {
-                    setErrors({ ...errors, password: '' });
-                  }
+                  if (errors.password) setErrors({ ...errors, password: '' });
                 }}
                 editable={!isLoading}
                 secureTextEntry={!showPassword}
@@ -398,13 +303,12 @@ export default function RegisterScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-                placeholder="Re-enter your password"
+                placeholder="Confirm Password"
+                placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={confirmPassword}
                 onChangeText={(text) => {
                   setConfirmPassword(text);
-                  if (errors.confirmPassword) {
-                    setErrors({ ...errors, confirmPassword: '' });
-                  }
+                  if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: '' });
                 }}
                 editable={!isLoading}
                 secureTextEntry={!showConfirmPassword}
@@ -425,38 +329,12 @@ export default function RegisterScreen() {
             )}
           </View>
 
-          {/* Terms and Conditions */}
-          <View style={styles.termsContainer}>
-            <TouchableOpacity
-              style={[
-                styles.checkbox,
-                agreedToTerms && styles.checkboxChecked,
-              ]}
-              onPress={() => {
-                setAgreedToTerms(!agreedToTerms);
-                if (errors.terms) {
-                  setErrors({ ...errors, terms: '' });
-                }
-              }}
-            >
-              {agreedToTerms && (
-                <MaterialIcons name="check" size={12} color={Colors.white} />
-              )}
-            </TouchableOpacity>
-            <Text style={styles.termsText}>
-              I agree to the{' '}
-              <Text style={styles.termsLink}>Terms and Conditions</Text> and{' '}
-              <Text style={styles.termsLink}>Privacy Policy</Text>
-            </Text>
-          </View>
-          {errors.terms && <Text style={styles.termsError}>{errors.terms}</Text>}
-
           {/* Register Button */}
           {isLoading ? (
             <LoadingIndicator size="large" color={Colors.primary} />
           ) : (
             <Button
-              style={styles.registerButton}
+              style={styles.button}
               onPress={handleRegister}
               title="Create Account"
               variant="primary"
@@ -465,11 +343,14 @@ export default function RegisterScreen() {
           )}
         </View>
 
-        {/* Sign In Link */}
-        <View style={styles.linkContainer}>
-          <Text style={styles.linkText}>Already have an account?</Text>
-          <TouchableOpacity onPress={() => router.push('/auth/login')}>
-            <Text style={styles.linkHighlight}>Sign in</Text>
+        {/* Footer */}
+        <View style={styles.footerSection}>
+          <Text style={styles.footerText}>Already have an account?</Text>
+          <TouchableOpacity
+            style={styles.footerLink}
+            onPress={() => router.push('/auth/login')}
+          >
+            <Text style={styles.footerLinkText}>Sign in here</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
