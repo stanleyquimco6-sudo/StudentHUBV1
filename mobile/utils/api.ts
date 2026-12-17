@@ -1,5 +1,4 @@
 import axios, { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
-import axios, { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 // For localhost testing: http://127.0.0.1:8000/api
 // For physical device testing: http://192.168.0.170:8000/api
