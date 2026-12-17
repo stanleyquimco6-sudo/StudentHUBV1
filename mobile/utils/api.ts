@@ -8,6 +8,9 @@ export const API_BASE_URL = 'https://studenthubv1.onrender.com/api'; // <-- Chan
 // Token storage key
 const TOKEN_KEY = 'studenthub_auth_token';
 
+// In-memory fallback for when SecureStore is unavailable
+let inMemoryToken: string | null = null;
+
 // ============================================================================
 // API Instance with Interceptors
 // ============================================================================
@@ -86,44 +89,60 @@ export async function getApiClient(): Promise<AxiosInstance> {
 
 /**
  * Save authentication token to SecureStore
+ * Falls back to in-memory storage if SecureStore unavailable
  */
 export async function saveToken(token: string): Promise<void> {
   try {
     await SecureStore.setItemAsync(TOKEN_KEY, token);
-    // Also store in memory for interceptor use
     currentToken = token;
+    console.log('💾 Token saved to SecureStore');
   } catch (error) {
-    console.error('Error saving token:', error);
-    throw error;
+    console.warn('⚠️ SecureStore unavailable, using in-memory storage:', error);
+    inMemoryToken = token;
+    currentToken = token;
+    console.log('💾 Token saved to in-memory storage (fallback)');
   }
 }
 
 /**
  * Retrieve authentication token from SecureStore
+ * Falls back to in-memory storage
  */
 export async function getToken(): Promise<string | null> {
   try {
-    return await SecureStore.getItemAsync(TOKEN_KEY);
+    const token = await SecureStore.getItemAsync(TOKEN_KEY);
+    if (token) {
+      currentToken = token;
+      return token;
+    }
   } catch (error) {
-    console.error('Error retrieving token:', error);
-    return null;
+    console.warn('⚠️ Error reading from SecureStore:', error);
   }
+  
+  // Try in-memory fallback
+  if (inMemoryToken) {
+    currentToken = inMemoryToken;
+    return inMemoryToken;
+  }
+  
+  return null;
 }
 
 /**
  * Clear authentication token from SecureStore
+ * Also clears in-memory storage
  */
 export async function clearToken(): Promise<void> {
   try {
     await SecureStore.deleteItemAsync(TOKEN_KEY);
-    // Also clear from memory
-    currentToken = null;
-    // Reset API client to force re-initialization
-    apiClient = null;
   } catch (error) {
-    console.error('Error clearing token:', error);
-    throw error;
+    console.warn('⚠️ Error clearing SecureStore:', error);
   }
+  // Also clear from memory
+  inMemoryToken = null;
+  currentToken = null;
+  // Reset API client to force re-initialization
+  apiClient = null;
 }
 
 /**
@@ -134,8 +153,9 @@ export async function hasValidToken(): Promise<boolean> {
     const token = await getToken();
     if (token) {
       currentToken = token;
+      return true;
     }
-    return !!token;
+    return false;
   } catch (error) {
     console.error('Error checking token:', error);
     return false;
