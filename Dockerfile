@@ -1,5 +1,5 @@
-# Use official PHP image with FPM
-FROM php:8.3-fpm
+# Use official PHP image with CLI
+FROM php:8.3-cli
 
 # Set working directory
 WORKDIR /var/www/html
@@ -49,16 +49,8 @@ RUN mkdir -p /var/www/html/storage/logs \
 # Generate application key if not exists
 RUN if [ ! -f .env ]; then cp .env.example .env; fi
 
-# Expose port (Render will assign the actual port via $PORT env var)
+# Expose port
 EXPOSE 8000
 
-# Create entrypoint script
-RUN printf '#!/bin/bash\nphp artisan config:cache\nphp artisan route:cache\nphp artisan view:cache\nphp -S 0.0.0.0:${PORT:-8000} -t public' > /entrypoint.sh \
-    && chmod +x /entrypoint.sh
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:${PORT:-8000}/health || exit 1
-
 # Run the application
-ENTRYPOINT ["/bin/bash", "/entrypoint.sh"]
+CMD ["php", "-S", "0.0.0.0:${PORT:-8000}", "-t", "public"]
