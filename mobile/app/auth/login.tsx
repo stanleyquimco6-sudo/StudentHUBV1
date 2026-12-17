@@ -93,7 +93,7 @@ export default function LoginScreen() {
       fontSize: FontSize.h3,
       fontWeight: '700',
       color: Colors.primary,
-      marginBottom: Spacing.md,
+      marginBottom: Spacing.xl,
       textAlign: 'center',
       letterSpacing: 0.5,
     },
