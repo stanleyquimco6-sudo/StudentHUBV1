@@ -74,7 +74,7 @@ export default function RegisterScreen() {
     try {
       setErrors({});
       await register(name, email, password, confirmPassword);
-      router.replace('/' as any);
+      // Don't navigate - let AuthContext state change trigger navigation
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Registration failed';
       Alert.alert('Registration Error', errorMessage);
