@@ -34,10 +34,6 @@ export default function RegisterScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-<<<<<<< HEAD
-=======
-
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -160,13 +156,8 @@ export default function RegisterScreen() {
       marginTop: Spacing.xs,
       fontWeight: '500',
     },
-<<<<<<< HEAD
     button: {
       height: 50,
-=======
-    registerButton: {
-      marginTop: Spacing.lg,
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
       marginBottom: Spacing.lg,
     },
     footerSection: {
@@ -215,13 +206,9 @@ export default function RegisterScreen() {
             <Text style={styles.iconText}>SH</Text>
           </View>
           <Text style={styles.title}>Create Account</Text>
-<<<<<<< HEAD
           <Text style={styles.description}>
             Get started on your learning path with a new account
           </Text>
-=======
-          <Text style={styles.subtitle}>Join StudentHub to organize your{'\n'}academics and track your progress</Text>
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
         </View>
 
         {/* Error Alert */}
@@ -239,11 +226,7 @@ export default function RegisterScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-<<<<<<< HEAD
                 placeholder="Full Name"
-=======
-                placeholder="Enter your full name"
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
                 placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={name}
                 onChangeText={(text) => {
@@ -266,11 +249,7 @@ export default function RegisterScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-<<<<<<< HEAD
                 placeholder="Email"
-=======
-                placeholder="student@university.edu"
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
                 placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={email}
                 onChangeText={(text) => {
@@ -294,11 +273,7 @@ export default function RegisterScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-<<<<<<< HEAD
                 placeholder="Enter Password"
-=======
-                placeholder="••••••••"
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
                 placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={password}
                 onChangeText={(text) => {
@@ -328,11 +303,7 @@ export default function RegisterScreen() {
             <View style={styles.inputWrapper}>
               <InputField
                 style={styles.input}
-<<<<<<< HEAD
                 placeholder="Confirm Password"
-=======
-                placeholder="••••••••"
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
                 placeholderTextColor={isDark ? Colors.dark.textSecondary : Colors.textSecondary}
                 value={confirmPassword}
                 onChangeText={(text) => {

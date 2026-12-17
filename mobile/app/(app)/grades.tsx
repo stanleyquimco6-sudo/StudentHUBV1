@@ -17,11 +17,7 @@ import {
 import { MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { Colors, Spacing, BorderRadius, FontSize } from '../../constants';
-<<<<<<< HEAD
 import { getToken, API_BASE_URL } from '../../utils/api';
-=======
-import { getToken } from '../../utils/api';
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
 
 interface StudySession {
   id: number;
@@ -35,8 +31,6 @@ interface StudySession {
   updated_at: string;
 }
 
-const API_BASE_URL = 'http://192.168.100.19:8000/api';
-
 export default function StudyPlannerScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -48,13 +42,9 @@ export default function StudyPlannerScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [timerActive, setTimerActive] = useState<number | null>(null);
-<<<<<<< HEAD
   const [timerPaused, setTimerPaused] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [timerDuration, setTimerDuration] = useState(0);
-=======
-  const [timerSeconds, setTimerSeconds] = useState(0);
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
 
   const [formData, setFormData] = useState({
     subject: '',
@@ -142,13 +132,6 @@ export default function StudyPlannerScreen() {
     try {
       setIsSaving(true);
       const token = await getToken();
-<<<<<<< HEAD
-=======
-      console.log('🔑 Retrieved token for saveSession:', token ? `${token.substring(0, 20)}...` : 'NULL');
-      console.log('📤 Sending form data:', JSON.stringify(formData));
-      console.log('📤 start_time type:', typeof formData.start_time, 'value:', JSON.stringify(formData.start_time));
-      console.log('📤 end_time type:', typeof formData.end_time, 'value:', JSON.stringify(formData.end_time));
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
 
       if (!token) {
         throw new Error('No authentication token found');
@@ -161,10 +144,6 @@ export default function StudyPlannerScreen() {
         study_date: formData.study_date,
         duration_minutes: formData.duration_minutes,
       };
-<<<<<<< HEAD
-=======
-      console.log('📤 Formatted data to send:', JSON.stringify(dataToSend));
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
 
       if (editingId) {
         // Update existing session
@@ -356,7 +335,6 @@ export default function StudyPlannerScreen() {
     return `${pad(hours)}:${pad(minutes)}:${pad(secs)}`;
   };
 
-<<<<<<< HEAD
   // Timer effect - counts DOWN from duration
   useEffect(() => {
     if (timerActive === null || timerPaused || timerSeconds < 0) return;
@@ -373,18 +351,6 @@ export default function StudyPlannerScreen() {
 
     return () => clearInterval(interval);
   }, [timerActive, timerPaused, timerSeconds]);
-=======
-  // Timer effect
-  useEffect(() => {
-    if (timerActive === null) return;
-
-    const interval = setInterval(() => {
-      setTimerSeconds((prev) => prev + 1);
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [timerActive]);
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
 
   /**
    * Format and validate time input (HH:MM format)
@@ -697,19 +663,13 @@ export default function StudyPlannerScreen() {
       gap: Spacing.sm,
     },
     timerButton: {
-<<<<<<< HEAD
       flexDirection: 'row',
-=======
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
       flex: 1,
       paddingVertical: Spacing.sm,
       paddingHorizontal: Spacing.md,
       borderRadius: BorderRadius.md,
       alignItems: 'center',
-<<<<<<< HEAD
       justifyContent: 'center',
-=======
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
       backgroundColor: Colors.primary,
     },
     timerButtonStop: {
@@ -793,7 +753,6 @@ export default function StudyPlannerScreen() {
                   {/* Timer for active session */}
                   {timerActive === item.id && (
                     <View style={styles.timerContainer}>
-<<<<<<< HEAD
                       <Text style={styles.timerLabel}>
                         {timerPaused ? '⏸️ Paused' : timerSeconds === 0 ? '✅ Completed!' : '⏱️ Session Timer'}
                       </Text>
@@ -816,17 +775,12 @@ export default function StudyPlannerScreen() {
                         </Text>
                       )}
                       
-=======
-                      <Text style={styles.timerLabel}>Session Timer</Text>
-                      <Text style={styles.timerDisplay}>{formatTime(timerSeconds)}</Text>
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
                       <View style={styles.timerButtonGroup}>
                         <TouchableOpacity
                           style={[styles.timerButton, styles.timerButtonStop]}
                           onPress={() => {
                             setTimerActive(null);
                             setTimerSeconds(0);
-<<<<<<< HEAD
                             setTimerPaused(false);
                           }}
                         >
@@ -856,18 +810,6 @@ export default function StudyPlannerScreen() {
                             </Text>
                           </TouchableOpacity>
                         )}
-=======
-                          }}
-                        >
-                          <Text style={styles.timerButtonText}>Stop</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={styles.timerButton}
-                          onPress={() => setTimerActive(null)}
-                        >
-                          <Text style={styles.timerButtonText}>Pause</Text>
-                        </TouchableOpacity>
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
                       </View>
                     </View>
                   )}
@@ -877,16 +819,11 @@ export default function StudyPlannerScreen() {
                       <TouchableOpacity
                         style={[styles.actionButton, { backgroundColor: Colors.primary + '20' }]}
                         onPress={() => {
-<<<<<<< HEAD
                           const durationInSeconds = calculateDuration(item.start_time, item.end_time) * 60;
                           setTimerActive(item.id);
                           setTimerSeconds(durationInSeconds);
                           setTimerDuration(durationInSeconds);
                           setTimerPaused(false);
-=======
-                          setTimerActive(item.id);
-                          setTimerSeconds(0);
->>>>>>> a78ba80865affb2793146a9a69039532b2aab000
                         }}
                       >
                         <MaterialIcons name="timer" size={16} color={Colors.primary} />

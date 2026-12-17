@@ -1,14 +1,9 @@
 import axios, { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
 import * as SecureStore from 'expo-secure-store';
-
-// ============================================================================
-// CONFIGURE THIS: Backend API URL
-// ============================================================================
 // For localhost testing: http://127.0.0.1:8000/api
 // For physical device testing: http://192.168.0.170:8000/api
 // For Android emulator (BlueStacks, Android Studio): http://10.0.2.2:8000/api  <-- USE THIS
-// For iOS simulator: http://127.0.0.1:8000/api
-export const API_BASE_URL = 'http://192.168.100.19:8000/api';
+export const API_BASE_URL = 'http://192.168.0.170:8000/api';
 
 // Token storage key
 const TOKEN_KEY = 'studenthub_auth_token';
@@ -32,15 +27,34 @@ export async function initializeApiClient(): Promise<AxiosInstance> {
 
   apiClient = axios.create({
     baseURL: API_BASE_URL,
-    timeout: 10000,
+    timeout: 20000,
     headers: {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
     },
   });
 
-  // Request interceptor - Add token to every request
+  // Request interceptor - Add token to every request and ensure JSON serialization
   apiClient.interceptors.request.use((config) => {
+    console.log('📤 REQUEST INTERCEPTOR:');
+    console.log('   Full URL:', `${config.baseURL}${config.url}`);
+    console.log('   Method:', config.method?.toUpperCase());
+    console.log('   Headers BEFORE:', JSON.stringify(config.headers, null, 2));
+    console.log('   Data BEFORE serialization:', JSON.stringify(config.data, null, 2));
+    
+    // Ensure Content-Type is set to application/json
+    if (!config.headers['Content-Type']) {
+      config.headers['Content-Type'] = 'application/json';
+    }
+    
+    // Force JSON serialization of data if it's an object
+    if (config.data && typeof config.data === 'object') {
+      config.data = JSON.stringify(config.data);
+      console.log('   Data AFTER serialization:', config.data);
+    }
+    
+    console.log('   Headers AFTER:', JSON.stringify(config.headers, null, 2));
+    
     if (currentToken) {
       config.headers.Authorization = `Bearer ${currentToken}`;
       console.log('🔑 Token added to request:', config.url, 'Token:', currentToken.substring(0, 20) + '...');
@@ -50,23 +64,39 @@ export async function initializeApiClient(): Promise<AxiosInstance> {
     return config;
   });
 
-  // Response interceptor - Handle errors
+  // Response interceptor - Handle errors with detailed logging
   apiClient.interceptors.response.use(
     (response) => {
-      console.log('✅ API Success:', response.config.url, response.status);
+      console.log('✅ API Success:', response.config.url, response.status, response.statusText);
       return response;
     },
     (error: AxiosError) => {
-      // Log error details (but not sensitive data)
+      // Log comprehensive error details for debugging
+      console.error('❌ API Error Interceptor Triggered');
+      console.error('   URL:', error.config?.url);
+      console.error('   Method:', error.config?.method?.toUpperCase());
+      console.error('   Base URL:', error.config?.baseURL);
+      
       if (error.response) {
-        console.error('❌ API Error:', error.response.status, error.response.statusText, error.config?.url);
-        console.error('❌ Response data:', error.response.data);
-        console.error('❌ Request headers:', error.config?.headers);
+        // Server responded with error status code
+        console.error('   Status Code:', error.response.status);
+        console.error('   Status Text:', error.response.statusText);
+        console.error('   Response Headers:', error.response.headers);
+        console.error('   Response Data:', JSON.stringify(error.response.data, null, 2));
       } else if (error.request) {
-        console.error('❌ Network Error: No response from', API_BASE_URL);
+        // Request was made but no response received
+        console.error('   Error Type: NO RESPONSE FROM SERVER');
+        console.error('   Request object exists:', !!error.request);
+        console.error('   Network/Connection Error');
       } else {
-        console.error('❌ Error:', error.message);
+        // Error occurred during request setup
+        console.error('   Error Type: REQUEST SETUP ERROR');
+        console.error('   Error Message:', error.message);
       }
+      
+      console.error('   Timeout Setting:', error.config?.timeout, 'ms');
+      console.error('   Error Code:', error.code);
+      
       return Promise.reject(error);
     }
   );
