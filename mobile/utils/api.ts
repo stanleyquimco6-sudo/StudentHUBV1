@@ -59,14 +59,22 @@ export async function initializeApiClient(): Promise<AxiosInstance> {
       // Log only essential error info for debugging
       if (error.response) {
         console.error('API Error:', error.response.status, error.config?.url);
+        
+        // Handle 502/503 (Render waking up)
+        if (error.response.status === 502 || error.response.status === 503) {
+          console.warn('Server may be waking up (Render cold start)');
+        }
       } else if (error.request) {
-        console.error('Network Error:', error.request);
+        console.error('Network Error:', error.message);
       } else {
         console.error('Error:', error.message);
       }
       return Promise.reject(error);
     }
   );
+
+  // Set longer timeout for Render free tier
+  apiClient.defaults.timeout = 30000;
 
   return apiClient;
 }
