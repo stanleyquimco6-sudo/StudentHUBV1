@@ -4,25 +4,14 @@ FROM php:8.3-cli
 # Set working directory
 WORKDIR /var/www/html
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
+# Install system dependencies and PHP extensions in one layer
+RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     curl \
     libpq-dev \
-    libpng-dev \
-    libjpeg62-turbo-dev \
-    libfreetype6-dev \
     libzip-dev \
-    unzip \
-    --no-install-recommends \
+    && docker-php-ext-install pdo pdo_pgsql zip bcmath \
     && rm -rf /var/lib/apt/lists/*
-
-# Install PHP extensions
-RUN docker-php-ext-install -j$(nproc) \
-    pdo \
-    pdo_pgsql \
-    zip \
-    bcmath
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -34,12 +23,8 @@ COPY backend/ .
 RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 # Create necessary directories and set permissions
-RUN mkdir -p /var/www/html/storage/logs \
-    && mkdir -p /var/www/html/bootstrap/cache \
-    && chown -R www-data:www-data /var/www/html/storage \
-    && chown -R www-data:www-data /var/www/html/bootstrap/cache \
-    && chmod -R 755 /var/www/html/storage \
-    && chmod -R 755 /var/www/html/bootstrap/cache
+RUN mkdir -p storage/logs bootstrap/cache \
+    && chmod -R 755 storage bootstrap/cache
 
 # Generate application key if not exists
 RUN if [ ! -f .env ]; then cp .env.example .env; fi
