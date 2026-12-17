@@ -1,14 +1,16 @@
 import axios, { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
 import * as SecureStore from 'expo-secure-store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 // For localhost testing: http://127.0.0.1:8000/api
 // For physical device testing: http://192.168.0.170:8000/api
 // For Android emulator (BlueStacks, Android Studio): http://10.0.2.2:8000/api  <-- USE THIS
 export const API_BASE_URL = 'https://studenthubv1.onrender.com/api'; // <-- Change this to your backend URL
 
-// Token storage key
+// Token storage keys
 const TOKEN_KEY = 'studenthub_auth_token';
+const ASYNC_TOKEN_KEY = 'studenthub_auth_token_async'; // Fallback for Expo Go
 
-// In-memory fallback for when SecureStore is unavailable
+// In-memory token
 let inMemoryToken: string | null = null;
 
 // ============================================================================
@@ -88,30 +90,51 @@ export async function getApiClient(): Promise<AxiosInstance> {
 }
 
 /**
- * Save authentication token to SecureStore
- * Falls back to in-memory storage if SecureStore unavailable
+ * Save authentication token
+ * Tries SecureStore first, falls back to AsyncStorage, then in-memory
  */
 export async function saveToken(token: string): Promise<void> {
+  // Always keep in memory
+  inMemoryToken = token;
+  currentToken = token;
+  
   try {
+    // Try SecureStore first (production)
     await SecureStore.setItemAsync(TOKEN_KEY, token);
-    currentToken = token;
     console.log('💾 Token saved to SecureStore');
+    return;
   } catch (error) {
-    console.warn('⚠️ SecureStore unavailable, using in-memory storage:', error);
-    inMemoryToken = token;
-    currentToken = token;
-    console.log('💾 Token saved to in-memory storage (fallback)');
+    console.warn('⚠️ SecureStore unavailable, trying AsyncStorage:', error);
   }
+  
+  try {
+    // Fall back to AsyncStorage (Expo Go)
+    await AsyncStorage.setItem(ASYNC_TOKEN_KEY, token);
+    console.log('💾 Token saved to AsyncStorage (Expo Go mode)');
+    return;
+  } catch (error) {
+    console.warn('⚠️ AsyncStorage also failed, using in-memory only:', error);
+  }
+  
+  console.log('💾 Token saved to in-memory storage only');
 }
 
 /**
- * Retrieve authentication token from SecureStore
- * Falls back to in-memory storage
+ * Retrieve authentication token
+ * Tries SecureStore, AsyncStorage, then in-memory
  */
 export async function getToken(): Promise<string | null> {
+  // Check in-memory first
+  if (inMemoryToken) {
+    currentToken = inMemoryToken;
+    return inMemoryToken;
+  }
+  
   try {
+    // Try SecureStore first (production)
     const token = await SecureStore.getItemAsync(TOKEN_KEY);
     if (token) {
+      inMemoryToken = token;
       currentToken = token;
       return token;
     }
@@ -119,18 +142,25 @@ export async function getToken(): Promise<string | null> {
     console.warn('⚠️ Error reading from SecureStore:', error);
   }
   
-  // Try in-memory fallback
-  if (inMemoryToken) {
-    currentToken = inMemoryToken;
-    return inMemoryToken;
+  try {
+    // Fall back to AsyncStorage (Expo Go)
+    const token = await AsyncStorage.getItem(ASYNC_TOKEN_KEY);
+    if (token) {
+      inMemoryToken = token;
+      currentToken = token;
+      console.log('🔑 Token restored from AsyncStorage');
+      return token;
+    }
+  } catch (error) {
+    console.warn('⚠️ Error reading from AsyncStorage:', error);
   }
   
+  console.log('❌ No token found in any storage');
   return null;
 }
 
 /**
- * Clear authentication token from SecureStore
- * Also clears in-memory storage
+ * Clear authentication token from all storage
  */
 export async function clearToken(): Promise<void> {
   try {
@@ -138,10 +168,15 @@ export async function clearToken(): Promise<void> {
   } catch (error) {
     console.warn('⚠️ Error clearing SecureStore:', error);
   }
-  // Also clear from memory
+  
+  try {
+    await AsyncStorage.removeItem(ASYNC_TOKEN_KEY);
+  } catch (error) {
+    console.warn('⚠️ Error clearing AsyncStorage:', error);
+  }
+  
   inMemoryToken = null;
   currentToken = null;
-  // Reset API client to force re-initialization
   apiClient = null;
 }
 
@@ -151,11 +186,7 @@ export async function clearToken(): Promise<void> {
 export async function hasValidToken(): Promise<boolean> {
   try {
     const token = await getToken();
-    if (token) {
-      currentToken = token;
-      return true;
-    }
-    return false;
+    return !!token;
   } catch (error) {
     console.error('Error checking token:', error);
     return false;
