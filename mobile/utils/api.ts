@@ -39,11 +39,6 @@ export async function initializeApiClient(): Promise<AxiosInstance> {
       config.headers['Content-Type'] = 'application/json';
     }
     
-    // Force JSON serialization of data if it's an object
-    if (config.data && typeof config.data === 'object') {
-      config.data = JSON.stringify(config.data);
-    }
-    
     if (currentToken) {
       config.headers.Authorization = `Bearer ${currentToken}`;
     }
