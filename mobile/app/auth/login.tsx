@@ -89,6 +89,14 @@ export default function LoginScreen() {
       marginLeft: 'auto',
       marginRight: 'auto',
     },
+    appName: {
+      fontSize: FontSize.h3,
+      fontWeight: '700',
+      color: Colors.primary,
+      marginBottom: Spacing.lg,
+      textAlign: 'center',
+      letterSpacing: 0.5,
+    },
     title: {
       fontSize: FontSize.h2,
       fontWeight: '700',
@@ -201,6 +209,7 @@ export default function LoginScreen() {
             style={styles.logo}
             resizeMode="contain"
           />
+          <Text style={styles.appName}>StudentHub</Text>
           <Text style={styles.title}>Welcome Back</Text>
           <Text style={styles.description}>
             Sign in to your account to continue your learning journey
