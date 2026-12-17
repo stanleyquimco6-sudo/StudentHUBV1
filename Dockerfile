@@ -29,8 +29,12 @@ RUN mkdir -p storage/logs bootstrap/cache \
 # Generate application key if not exists
 RUN if [ ! -f .env ]; then cp .env.example .env; fi
 
+# Copy and run build script
+COPY backend/render-build.sh /render-build.sh
+RUN chmod +x /render-build.sh
+
 # Expose port
 EXPOSE 8000
 
-# Run the application
-CMD ["php", "-S", "0.0.0.0:8000", "-t", "public"]
+# Run migrations and start the application
+CMD ["/bin/sh", "-c", "php artisan migrate --force && php -S 0.0.0.0:8000 -t public"]
