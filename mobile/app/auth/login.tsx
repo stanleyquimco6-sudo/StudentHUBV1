@@ -9,6 +9,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -81,19 +82,12 @@ export default function LoginScreen() {
     headerSection: {
       marginBottom: Spacing.xxxl,
     },
-    icon: {
-      width: 56,
-      height: 56,
-      backgroundColor: Colors.primary,
-      borderRadius: BorderRadius.lg,
-      justifyContent: 'center',
-      alignItems: 'center',
+    logo: {
+      width: 100,
+      height: 100,
       marginBottom: Spacing.xl,
-    },
-    iconText: {
-      fontSize: FontSize.h4,
-      fontWeight: '700',
-      color: Colors.white,
+      marginLeft: 'auto',
+      marginRight: 'auto',
     },
     title: {
       fontSize: FontSize.h2,
@@ -202,9 +196,11 @@ export default function LoginScreen() {
       >
         {/* Header */}
         <View style={styles.headerSection}>
-          <View style={styles.icon}>
-            <Text style={styles.iconText}>SH</Text>
-          </View>
+          <Image
+            source={require('../../assets/images/studenthub-app-icon.png')}
+            style={styles.logo}
+            resizeMode="contain"
+          />
           <Text style={styles.title}>Welcome Back</Text>
           <Text style={styles.description}>
             Sign in to your account to continue your learning journey
