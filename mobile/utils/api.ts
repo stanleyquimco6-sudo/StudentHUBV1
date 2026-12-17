@@ -1,9 +1,10 @@
 import axios, { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
+import axios, { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 // For localhost testing: http://127.0.0.1:8000/api
 // For physical device testing: http://192.168.0.170:8000/api
 // For Android emulator (BlueStacks, Android Studio): http://10.0.2.2:8000/api  <-- USE THIS
-export const API_BASE_URL = 'http://192.168.0.170:8000/api';
+export const API_BASE_URL = 'https://studenthubv1.onrender.com/api'; // <-- Change this to your backend URL
 
 // Token storage key
 const TOKEN_KEY = 'studenthub_auth_token';
