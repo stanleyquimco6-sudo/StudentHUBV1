@@ -52,8 +52,8 @@ RUN if [ ! -f .env ]; then cp .env.example .env; fi
 # Expose port
 EXPOSE 8000
 
-# Create startup script
-RUN echo '#!/bin/sh\nexec php -S 0.0.0.0:${PORT:-8000} -t public' > /start.sh && chmod +x /start.sh
+# Create startup script with proper variable expansion
+RUN printf '#!/bin/sh\nPORT=${PORT:-8000}\nexec php -S 0.0.0.0:${PORT} -t public\n' > /start.sh && chmod +x /start.sh
 
 # Run the application
-CMD ["/start.sh"]
+CMD ["/bin/sh", "/start.sh"]
