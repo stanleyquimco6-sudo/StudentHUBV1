@@ -296,7 +296,7 @@ export default function LoginScreen() {
 
         {/* Footer */}
         <View style={styles.footerSection}>
-          <Text style={styles.footerText}>Don't have an account?</Text>
+          <Text style={styles.footerText}>Don&apos;t have an account?</Text>
           <TouchableOpacity
             style={styles.footerLink}
             onPress={() => router.push('/auth/register')}

@@ -23,8 +23,6 @@ export async function initializeApiClient(): Promise<AxiosInstance> {
     return apiClient;
   }
 
-  console.log('🔌 Initializing API client with URL:', API_BASE_URL);
-
   apiClient = axios.create({
     baseURL: API_BASE_URL,
     timeout: 20000,
@@ -34,14 +32,8 @@ export async function initializeApiClient(): Promise<AxiosInstance> {
     },
   });
 
-  // Request interceptor - Add token to every request and ensure JSON serialization
+  // Request interceptor - Add token to every request
   apiClient.interceptors.request.use((config) => {
-    console.log('📤 REQUEST INTERCEPTOR:');
-    console.log('   Full URL:', `${config.baseURL}${config.url}`);
-    console.log('   Method:', config.method?.toUpperCase());
-    console.log('   Headers BEFORE:', JSON.stringify(config.headers, null, 2));
-    console.log('   Data BEFORE serialization:', JSON.stringify(config.data, null, 2));
-    
     // Ensure Content-Type is set to application/json
     if (!config.headers['Content-Type']) {
       config.headers['Content-Type'] = 'application/json';
@@ -50,53 +42,28 @@ export async function initializeApiClient(): Promise<AxiosInstance> {
     // Force JSON serialization of data if it's an object
     if (config.data && typeof config.data === 'object') {
       config.data = JSON.stringify(config.data);
-      console.log('   Data AFTER serialization:', config.data);
     }
-    
-    console.log('   Headers AFTER:', JSON.stringify(config.headers, null, 2));
     
     if (currentToken) {
       config.headers.Authorization = `Bearer ${currentToken}`;
-      console.log('🔑 Token added to request:', config.url, 'Token:', currentToken.substring(0, 20) + '...');
-    } else {
-      console.warn('⚠️ No token available for request:', config.url);
     }
     return config;
   });
 
-  // Response interceptor - Handle errors with detailed logging
+  // Response interceptor - Handle errors
   apiClient.interceptors.response.use(
     (response) => {
-      console.log('✅ API Success:', response.config.url, response.status, response.statusText);
       return response;
     },
     (error: AxiosError) => {
-      // Log comprehensive error details for debugging
-      console.error('❌ API Error Interceptor Triggered');
-      console.error('   URL:', error.config?.url);
-      console.error('   Method:', error.config?.method?.toUpperCase());
-      console.error('   Base URL:', error.config?.baseURL);
-      
+      // Log only essential error info for debugging
       if (error.response) {
-        // Server responded with error status code
-        console.error('   Status Code:', error.response.status);
-        console.error('   Status Text:', error.response.statusText);
-        console.error('   Response Headers:', error.response.headers);
-        console.error('   Response Data:', JSON.stringify(error.response.data, null, 2));
+        console.error('API Error:', error.response.status, error.config?.url);
       } else if (error.request) {
-        // Request was made but no response received
-        console.error('   Error Type: NO RESPONSE FROM SERVER');
-        console.error('   Request object exists:', !!error.request);
-        console.error('   Network/Connection Error');
+        console.error('Network Error:', error.request);
       } else {
-        // Error occurred during request setup
-        console.error('   Error Type: REQUEST SETUP ERROR');
-        console.error('   Error Message:', error.message);
+        console.error('Error:', error.message);
       }
-      
-      console.error('   Timeout Setting:', error.config?.timeout, 'ms');
-      console.error('   Error Code:', error.code);
-      
       return Promise.reject(error);
     }
   );
@@ -119,13 +86,11 @@ export async function getApiClient(): Promise<AxiosInstance> {
  */
 export async function saveToken(token: string): Promise<void> {
   try {
-    console.log('💾 Saving token to SecureStore...');
     await SecureStore.setItemAsync(TOKEN_KEY, token);
     // Also store in memory for interceptor use
     currentToken = token;
-    console.log('✅ Token saved successfully. First 20 chars:', token.substring(0, 20) + '...');
   } catch (error) {
-    console.error('❌ Error saving token:', error);
+    console.error('Error saving token:', error);
     throw error;
   }
 }
@@ -147,15 +112,13 @@ export async function getToken(): Promise<string | null> {
  */
 export async function clearToken(): Promise<void> {
   try {
-    console.log('🗑️ Attempting to clear token from SecureStore...');
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     // Also clear from memory
     currentToken = null;
-    console.log('✅ Token cleared successfully');
     // Reset API client to force re-initialization
     apiClient = null;
   } catch (error) {
-    console.error('❌ Error clearing token:', error);
+    console.error('Error clearing token:', error);
     throw error;
   }
 }
@@ -168,7 +131,6 @@ export async function hasValidToken(): Promise<boolean> {
     const token = await getToken();
     if (token) {
       currentToken = token;
-      console.log('🔄 Token restored from SecureStore');
     }
     return !!token;
   } catch (error) {
