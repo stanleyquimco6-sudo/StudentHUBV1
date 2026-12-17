@@ -85,7 +85,7 @@ export default function LoginScreen() {
     logo: {
       width: 100,
       height: 100,
-      marginBottom: Spacing.xl,
+      marginBottom: Spacing.sm,
       marginLeft: 'auto',
       marginRight: 'auto',
     },
@@ -93,7 +93,7 @@ export default function LoginScreen() {
       fontSize: FontSize.h3,
       fontWeight: '700',
       color: Colors.primary,
-      marginBottom: Spacing.lg,
+      marginBottom: Spacing.md,
       textAlign: 'center',
       letterSpacing: 0.5,
     },
